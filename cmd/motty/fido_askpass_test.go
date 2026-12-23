@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -21,33 +23,39 @@ func TestFidoAskpassCarriesThePromptAndAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
+	t.Setenv("SSH_ASKPASS_PROMPT", "")
 	t.Setenv("MOTTY_FIDO_ASKPASS_SOCKET", address)
 	t.Setenv("MOTTY_FIDO_ASKPASS_TOKEN", "token")
 
-	request := make(chan fidoaskpass.Request, 1)
+	var incoming fidoaskpass.Request
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		connection, err := listener.Accept()
 		if err != nil {
+			t.Errorf("accept askpass request: %v", err)
 			return
 		}
 		defer connection.Close()
-		var incoming fidoaskpass.Request
 		if err := json.NewDecoder(connection).Decode(&incoming); err != nil {
+			t.Errorf("decode askpass request: %v", err)
 			return
 		}
-		request <- incoming
-		_ = json.NewEncoder(connection).Encode(fidoaskpass.Response{OK: true, Response: "123456"})
+		if err := json.NewEncoder(connection).Encode(fidoaskpass.Response{OK: true, Response: "123456"}); err != nil {
+			t.Errorf("send askpass response: %v", err)
+		}
 	}()
 
 	var output bytes.Buffer
-	if code := fidoAskpass([]string{"Enter", "PIN", "for", "id_sk"}, &output); code != 0 {
+	code := fidoAskpass([]string{"Enter", "PIN", "for", "id_sk"}, &output)
+	listener.Close() // Unblock Accept if the helper failed before connecting.
+	<-done
+	if code != 0 {
 		t.Fatalf("exit code = %d", code)
 	}
 	if output.String() != "123456\n" {
 		t.Fatalf("output = %q", output.String())
 	}
-	incoming := <-request
 	if incoming.Token != "token" || incoming.Prompt != "Enter PIN for id_sk" {
 		t.Fatalf("request = %+v", incoming)
 	}

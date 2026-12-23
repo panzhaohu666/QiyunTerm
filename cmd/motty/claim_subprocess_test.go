@@ -5,6 +5,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -21,19 +22,24 @@ const claimHelperEnv = "MOTTY_CLAIM_HELPER"
 // TestClaimSubprocessHelper is not a test: it is the child side of
 // TestSecondLaunchHandsOffWithoutOpeningStorage.
 func TestClaimSubprocessHelper(t *testing.T) {
-	if os.Getenv(claimHelperEnv) != "1" {
+	role := os.Getenv(claimHelperEnv)
+	if role != "first" && role != "second" {
 		t.Skip("helper process")
 	}
 	dir := os.Getenv("QIYUNTERM_DATA_DIR")
-	primary, claim, err := claimLaunch(dir, nil, func([]string) {})
+	handedOff := make(chan struct{}, 1)
+	primary, claim, err := claimLaunch(dir, nil, func([]string) { handedOff <- struct{}{} })
 	if err != nil {
 		t.Fatal(err)
+	}
+	defer claim.Close()
+	if primary != (role == "first") {
+		t.Fatalf("%s launch: unexpected primary=%v", role, primary)
 	}
 	if !primary {
 		explainSecondaryLaunch(os.Stderr)
 		return
 	}
-	defer claim.Close()
 	path := filepath.Join(dir, "storage-opened")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
@@ -41,7 +47,11 @@ func TestClaimSubprocessHelper(t *testing.T) {
 	if err := os.WriteFile(path, []byte(fmt.Sprintf("pid=%d", os.Getpid())), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	select {}
+	select {
+	case <-handedOff:
+	case <-time.After(15 * time.Second):
+		t.Fatal("first launch never received the handoff")
+	}
 }
 
 func TestSecondLaunchHandsOffWithoutOpeningStorage(t *testing.T) {
@@ -55,19 +65,26 @@ func TestSecondLaunchHandsOffWithoutOpeningStorage(t *testing.T) {
 	t.Setenv("TEMP", runtimeDir)
 	t.Setenv("TMP", runtimeDir)
 	dataDir := filepath.Join(dir, "data")
+	var firstOutput bytes.Buffer
 	first := exec.Command(os.Args[0], "-test.run=^TestClaimSubprocessHelper$")
-	first.Env = append(os.Environ(), claimHelperEnv+"=1", "QIYUNTERM_DATA_DIR="+dataDir)
+	first.Env = append(os.Environ(), claimHelperEnv+"=first", "QIYUNTERM_DATA_DIR="+dataDir)
+	first.Stdout, first.Stderr = &firstOutput, &firstOutput
 	if err := first.Start(); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_ = first.Process.Kill()
-		_ = first.Wait()
+		if first.ProcessState == nil {
+			_ = first.Process.Kill()
+			_ = first.Wait()
+			if firstOutput.Len() > 0 {
+				t.Logf("first launch: %s", firstOutput.String())
+			}
+		}
 	}()
 	waitForFile(t, filepath.Join(dataDir, "storage-opened"))
 
 	second := exec.Command(os.Args[0], "-test.run=^TestClaimSubprocessHelper$")
-	second.Env = append(os.Environ(), claimHelperEnv+"=1", "QIYUNTERM_DATA_DIR="+dataDir)
+	second.Env = append(os.Environ(), claimHelperEnv+"=second", "QIYUNTERM_DATA_DIR="+dataDir)
 	output, err := second.CombinedOutput()
 	if err != nil {
 		t.Fatalf("second launch: %v\n%s", err, output)
@@ -76,8 +93,8 @@ func TestSecondLaunchHandsOffWithoutOpeningStorage(t *testing.T) {
 	if buildinfo.Development != announced {
 		t.Fatalf("development build = %t, second launch output = %q", buildinfo.Development, output)
 	}
-	if first.ProcessState != nil && first.ProcessState.Exited() {
-		t.Fatal("the first process exited")
+	if err := first.Wait(); err != nil {
+		t.Fatalf("first launch: %v\n%s", err, firstOutput.String())
 	}
 	marker := filepath.Join(dataDir, "storage-opened")
 	content, err := os.ReadFile(marker)
