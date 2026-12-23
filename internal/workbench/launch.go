@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -733,6 +735,9 @@ func (state *State) openUpdateOffer() {
 // user; every path stops the timer before arming another.
 func (state *State) scheduleUpdateCheck(delay time.Duration) {
 	state.stopUpdateCheck()
+	if state.options.ManualUpdates {
+		return
+	}
 	state.update.timer = time.AfterFunc(delay, func() {
 		state.aiPost(func(state *State) {
 			if state.closed || !state.updateAtStart {
@@ -765,7 +770,7 @@ func (state *State) retryUpdateDirect() {
 }
 
 func (state *State) checkForUpdatesWithClient(asked bool, direct bool) {
-	if state.update.checking {
+	if state.options.ManualUpdates || state.update.checking {
 		return
 	}
 	state.update.checking = true

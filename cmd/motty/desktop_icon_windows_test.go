@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -37,7 +39,13 @@ func TestDesktopIconPersistsEveryWindowsSizeAndChangesResource(t *testing.T) {
 		t.Fatal("unchanged icon was rewritten")
 	}
 	icon.RGBA = bytes.Clone(icon.RGBA)
-	icon.RGBA[0] ^= 255
+	// Windows rounds away the corners and downsamples the source.
+	// Change a visible patch large enough to survive the ICO conversion.
+	for y := icon.Size / 2; y < icon.Size/2+16; y++ {
+		for x := icon.Size / 2; x < icon.Size/2+16; x++ {
+			icon.RGBA[(y*icon.Size+x)*4] ^= 255
+		}
+	}
 	second, err := writeDesktopIcon(dir, icon)
 	if err != nil || second == first {
 		t.Fatalf("changed artwork reused shell cache key: %s %v", second, err)

@@ -1,12 +1,14 @@
+# Modified by QiyunTerm contributors, 2026.
+
 # Used by `viva package` and `viva build` (see ../viva/docs/decisions/0017-build-and-package-commands.md).
 #   viva package --format app,dmg                     # macOS bundle and disk image
 #   viva package --target windows --arch amd64         # NSIS installer (not on Apple Silicon: see the ADR)
 #   viva package --target linux --arch amd64 --format tar.gz,deb
 [app]
-name = "Motty"
-id = "dev.motty.app"
-version = "0.5.3"
-executable = "motty"
+name = "QiyunTerm"
+id = "io.github.panzhaohu666.qiyunterm"
+version = "0.1.0"
+executable = "QiyunTerm"
 package = "./cmd/motty"
 icon = "assets/icon.png"
 # Links the system hands to the program (see docs/decisions/0028 in ../viva).
@@ -27,17 +29,14 @@ out = "build/dist"
 
 [mac]
 category = "public.app-category.developer-tools"
-copyright = "Motty"
+copyright = "QiyunTerm"
 entitlements = "assets/macos.entitlements"
 
 [mac.info]
-NSMicrophoneUsageDescription = "Motty requests microphone access for programs running in a local terminal or for remote desktop sessions with microphone forwarding enabled."
-
-[mac.dmg]
-background = "assets/dmg-background.png"
+NSMicrophoneUsageDescription = "QiyunTerm requests microphone access for programs running in a local terminal or for remote desktop sessions with microphone forwarding enabled."
 
 [windows]
-publisher = "Motty"
+publisher = "QiyunTerm"
 
 [linux]
 category = "System"

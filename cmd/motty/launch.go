@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -25,7 +27,7 @@ import (
 
 // applicationID is the bundle identifier of viva.toml, which also names the login
 // entry and the claim of the one running copy.
-const applicationID = "dev.motty.app"
+const applicationID = "io.github.panzhaohu666.qiyunterm"
 
 // instanceID is the claim's name. A data directory of its own (a test run, a
 // second profile) is a copy of its own, so it gets its own claim.
@@ -60,7 +62,7 @@ func claimInstanceID(dataDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defaultCanonical, err := canonicalPath(filepath.Join(configDir, "motty"))
+	defaultCanonical, err := canonicalPath(filepath.Join(configDir, "qiyunterm"))
 	if err != nil {
 		return "", err
 	}
@@ -322,7 +324,7 @@ func handoffAllowsForeground(args []string, elevated bool) bool {
 // enough: it does not isolate the system keychain.
 func headlessClaim(dataDir string) error {
 	if strings.TrimSpace(dataDir) == "" {
-		return errors.New("headless runs need an explicit MOTTY_DATA_DIR test directory")
+		return errors.New("headless runs need an explicit QIYUNTERM_DATA_DIR test directory")
 	}
 	requested, err := canonicalPath(dataDir)
 	if err != nil {
@@ -337,7 +339,7 @@ func headlessClaim(dataDir string) error {
 		return fmt.Errorf("headless test data directory: %w", err)
 	}
 	if requested == defaultCanonical {
-		return errors.New("headless runs cannot use the default MOTTY_DATA_DIR")
+		return errors.New("headless runs cannot use the default QIYUNTERM_DATA_DIR")
 	}
 	return nil
 }
@@ -366,7 +368,7 @@ func launchLanguage() i18n.Language {
 			return i18n.English
 		}
 	}
-	return i18n.English
+	return i18n.Chinese
 }
 
 func secondaryLaunchText(language i18n.Language, product string) string {
@@ -446,7 +448,7 @@ func loginStart() *workbench.LoginStart {
 	return &workbench.LoginStart{
 		Enabled: func() (bool, error) { return app.AutostartEnabled(applicationID) },
 		Set: func(on bool) error {
-			return app.SetAutostart(app.Autostart{ID: applicationID, Name: "Motty", Args: []string{"--background"}}, on)
+			return app.SetAutostart(app.Autostart{ID: applicationID, Name: buildinfo.ProductName, Args: []string{"--background"}}, on)
 		},
 	}
 }

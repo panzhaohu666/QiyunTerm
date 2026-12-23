@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 // Package datadir decides where the application keeps what it saves.
 //
 // There are three answers, in this order: the directory an environment variable
@@ -17,7 +19,7 @@ import (
 
 // Variable names the environment variable that moves everything the application
 // keeps to another directory.
-const Variable = "MOTTY_DATA_DIR"
+const Variable = "QIYUNTERM_DATA_DIR"
 
 // PortableName is the folder beside the executable that makes a copy portable.
 // The name is specific on purpose: a program unpacked into Downloads or Desktop

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package selfupdate
 
 import (
@@ -309,7 +311,7 @@ func TestOnlyAnUnmanagedWindowsPortableCopyReplacesItsExecutable(t *testing.T) {
 			env := Env{
 				GOOS: "windows", LocalAppData: user, ScoopRoots: []string{scoop},
 				Writable: func(string) bool { return test.writable },
-				IsDir:    func(path string) bool { return test.marker && path == filepath.Join(test.dir, "motty-data") },
+				IsDir:    func(path string) bool { return test.marker && path == filepath.Join(test.dir, "qiyunterm-data") },
 				Exists: func(path string) bool {
 					return (test.uninstaller && path == filepath.Join(test.dir, "Uninstall.exe")) ||
 						(test.manifest && path == filepath.Join(test.dir, "manifest.json"))

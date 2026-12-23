@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -843,7 +845,7 @@ func (state *State) restoreSFTPSettings(saved savedState) {
 	if state.defaultEditor == editorCustom && state.customEditorPath == "" {
 		state.defaultEditor = editorNone
 	}
-	state.updateAtStart = saved.UpdateCheck != "off"
+	state.updateAtStart = !state.options.ManualUpdates && saved.UpdateCheck != "off"
 	state.update.source = update.ParseSource(saved.UpdateSource)
 	state.closeAction = closeActionFromString(saved.CloseAction)
 	state.keepWindows = keepWindowsPolicyFromString(saved.KeepWindowsOnExit)

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -483,6 +485,9 @@ func publicPreferences(s *State, p *savedState, headless bool, live aiSettings) 
 	for _, key := range syncCategories {
 		title, _ := s.syncCategoryText(key)
 		add("sync_scope_"+strings.ReplaceAll(string(key), "-", "_"), title, s.syncScope.allows(key), scope.allows(key))
+	}
+	if s.options.ManualUpdates {
+		return items
 	}
 	category, tab = settingsAbout, settingsTabNone
 	section = m.About.UpdateTitle

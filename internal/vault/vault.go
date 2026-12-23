@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 // Package vault keeps the secrets a user chose to save (SSH passwords, key
 // passphrases, API keys and the like) in one encrypted file.
 //
@@ -34,7 +36,7 @@ import (
 
 // The service and account the data key is kept under in the system's store.
 const (
-	KeyService = "motty vault"
+	KeyService = "qiyunterm vault"
 	KeyAccount = "data key"
 )
 

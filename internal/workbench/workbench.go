@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -1923,8 +1925,24 @@ func (state *State) loadApplicationProfile() {
 	// state, not capture the shared value as that window's default.
 	state.pristine.ConnectionDebugLog = false
 	state.configDefaults = defaultsOf(state.pristine)
+	// Preserve the on-disk defaults above. The settings reset buttons should
+	// restore the desktop choices even when the user previously opted out.
+	if state.options.ClassicLayout {
+		state.pristine.SFTPPanelAutoOpen, state.pristine.MonitorPanelAutoOpen = true, true
+	}
 	config, saved, configBase, report, err := state.openProfile()
 	state.config, state.configBase = config, configBase
+	// Seed defaults once. A saved "off" may be omitted from the profile, so
+	// testing just the two auto-open fields would undo the user's choice.
+	if state.options.ClassicLayout && err == nil && report.outcome == loadOK && config != nil &&
+		len(configBase.local) == 0 && len(configBase.payloads) == 0 && len(configBase.opaque) == 0 && len(configBase.window) == 0 {
+		saved.PanelDocks = &savedPanelDocks{
+			Files:   savedPanelDock{Edge: "bottom", Height: 408},
+			Monitor: savedPanelDock{Edge: "left"},
+		}
+		saved.SFTPPanelAutoOpen = state.pristine.SFTPPanelAutoOpen
+		saved.MonitorPanelAutoOpen = state.pristine.MonitorPanelAutoOpen
+	}
 	if config != nil && state.secrets.vault != nil {
 		state.secrets.vault.SetStamper(func() (string, error) {
 			stamp, err := config.NextStamp()

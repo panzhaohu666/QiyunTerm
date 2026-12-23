@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package i18n
 
 // SettingsDemoMessages holds the settings rows' demos: the ▶ beside a setting
@@ -71,7 +73,7 @@ var englishSettingsDemos = SettingsDemoMessages{
 	PasteConfirmOn:  "A multi-line paste is shown before it runs",
 	PasteConfirmOff: "A multi-line paste goes in without a preview",
 	PasteImageOn:    "A pasted screenshot is saved, or uploaded over SSH, and its path typed",
-	PasteImageOff:   "Motty does not save a pasted screenshot; the program decides",
+	PasteImageOff:   "QiyunTerm does not save a pasted screenshot; the program decides",
 
 	CompletionInlineFmt:   "A gray suggestion; press %s to take it",
 	CompletionList:        "A list opens as you type",
@@ -111,7 +113,7 @@ var englishSettingsDemos = SettingsDemoMessages{
 	ShareSplitFmt: "Split %d", ShareReuse: "Split 2 opens at once", ShareLogin: "Split 2 logs in again…",
 	CloseEnded: "Two sessions just ended:", CloseExit: "exit", CloseFailed: "Dropped",
 	CloseAllGone: "Both tabs closed", CloseAllKept: "Both tabs stay, with their last output", CloseCleanGone: "The exited tab closed; the dropped one stays",
-	RestoreReopen: "Motty reopens with last time's 3 tabs",
+	RestoreReopen: "QiyunTerm reopens with last time's 3 tabs",
 	ReconnectLost: "Connection lost (network down)", ReconnectRetryFmt: "Retrying %d/3…",
 	ReconnectForeverFmt: "Retrying, attempt %d…", Reconnected: "Reconnected",
 }
@@ -137,7 +139,7 @@ var chineseSettingsDemos = SettingsDemoMessages{
 	PasteConfirmOn:  "多行粘贴先预览",
 	PasteConfirmOff: "多行粘贴直接送入，不先预览",
 	PasteImageOn:    "粘贴截图：本机保存或经 SSH 上传，并填入路径",
-	PasteImageOff:   "Motty 不保存截图，交给前台程序处理",
+	PasteImageOff:   "QiyunTerm 不保存截图，交给前台程序处理",
 
 	CompletionInlineFmt:   "灰字建议，按 %s 接受",
 	CompletionList:        "边打字边弹出列表",
@@ -177,7 +179,7 @@ var chineseSettingsDemos = SettingsDemoMessages{
 	ShareSplitFmt: "分屏 %d", ShareReuse: "分屏 2 复用连接，秒开", ShareLogin: "分屏 2 重新登录一次…",
 	CloseEnded: "两个会话刚刚结束：", CloseExit: "exit 正常退出", CloseFailed: "断线 / 出错",
 	CloseAllGone: "两个标签都关闭了", CloseAllKept: "两个标签都保留，可以看最后的输出", CloseCleanGone: "正常退出的关闭，出错的保留",
-	RestoreReopen: "你重新打开 Motty，上次的 3 个标签都在",
+	RestoreReopen: "你重新打开 QiyunTerm，上次的 3 个标签都在",
 	ReconnectLost: "连接已断开（网络中断）", ReconnectRetryFmt: "重试 %d/3…",
 	ReconnectForeverFmt: "重试中，第 %d 次…", Reconnected: "已重新连接",
 }

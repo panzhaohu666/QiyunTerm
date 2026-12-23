@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 // Package assets holds the files the program carries inside its binary.
 package assets
 
@@ -18,7 +20,7 @@ var Icon []byte
 //go:embed icon-tile.png
 var IconTile []byte
 
-// LockupDark and LockupLight are the logo with the word motty beside it, as
+// LockupDark and LockupLight are the QiyunTerm wordmarks, as
 // premultiplied-alpha PNGs four times the size they are drawn (138 x 36 logical
 // points), rendered from logo-dark.svg and logo-light.svg with the word in the
 // text color of the dark and of the light theme. The sidebar header paints

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -30,7 +32,7 @@ const (
 	appLockSystemUnlock
 )
 
-const appLockSystemService = "Motty application lock"
+const appLockSystemService = "QiyunTerm application lock"
 const appLockSystemMarker = "enabled"
 
 type appLockSystem struct {

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package selfupdate
 
 import (
@@ -203,7 +205,7 @@ func TestWindowsPortableUpdateKeepsMappedProcessesAndData(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := filepath.Join(t.TempDir(), "Portable Motty")
-	dataDir := filepath.Join(root, "motty-data")
+	dataDir := filepath.Join(root, "qiyunterm-data")
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		t.Fatal(err)
 	}

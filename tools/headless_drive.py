@@ -14,8 +14,8 @@ directory for a first-run state. Output is each command followed by its reply.
 A reply starting with "error" is printed and also makes the exit status 1.
 
 A script is written against one interface language, and the run gives it that one on every
-machine (MOTTY_LANG, which stands in for the system's language): a `# lang: zh-CN` comment line
-in the script names it, else MOTTY_LANG from the environment, else Chinese when the script's
+machine (QIYUNTERM_LANG, which stands in for the system's language): a `# lang: zh-CN` comment line
+in the script names it, else QIYUNTERM_LANG from the environment, else Chinese when the script's
 commands contain Chinese text and English when they do not.
 
 Besides looking (texts, layout, tree), a script can check: `expect text "Connected" within
@@ -35,6 +35,7 @@ write the screenshots to fixed paths and read them again after each edit. The
 `layout` command lists text that is cut off, spills out of its control or lies
 over other text, which is faster to read than a picture. Stop it with Ctrl-C.
 """
+# Modified by QiyunTerm contributors, 2026.
 import os
 import re
 import subprocess
@@ -109,8 +110,8 @@ def run(home: str, script: str, fail_fast: bool = False) -> int:
     data = os.path.join(home, "motty-data")
     os.makedirs(data, exist_ok=True)
     binary = BINARY
-    env = dict(os.environ, VIVA_HEADLESS="1", HOME=home, MOTTY_DATA_DIR=data)
-    env["MOTTY_LANG"] = script_language(script, env.get("MOTTY_LANG", ""))
+    env = dict(os.environ, VIVA_HEADLESS="1", HOME=home, QIYUNTERM_DATA_DIR=data)
+    env["QIYUNTERM_LANG"] = script_language(script, env.get("QIYUNTERM_LANG", ""))
     proc = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, env=env, text=True, bufsize=1)
     try:

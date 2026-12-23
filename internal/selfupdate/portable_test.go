@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package selfupdate
 
 import (
@@ -55,7 +57,7 @@ func portableImage(architecture string) []byte {
 
 func TestSignedPortableUpgradePreservesTheDataAndReplacesTheProgramAndConpty(t *testing.T) {
 	root := t.TempDir()
-	dataDir := filepath.Join(root, "motty-data")
+	dataDir := filepath.Join(root, "qiyunterm-data")
 	if err := os.Mkdir(dataDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +175,7 @@ func TestPortableUpgradeRejectsUnexpectedContentsAndArchitecture(t *testing.T) {
 func TestUpdaterPrepareUsesExplicitClient(t *testing.T) {
 	root := t.TempDir()
 	exe := filepath.Join(root, "motty.exe")
-	dataDir := filepath.Join(root, "motty-data")
+	dataDir := filepath.Join(root, "qiyunterm-data")
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		t.Fatal(err)
 	}

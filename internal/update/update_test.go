@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package update
 
 import (
@@ -405,7 +407,7 @@ func TestCheckVivaFeedMapsTheReleaseAndTrustsTheSignedFeed(t *testing.T) {
 		t.Fatal(err)
 	}
 	feed := vivaupdate.Feed{
-		Schema: vivaupdate.SchemaVersion, App: "dev.motty.app",
+		Schema: vivaupdate.SchemaVersion, App: "io.github.panzhaohu666.qiyunterm",
 		Latest: vivaupdate.Release{
 			Version: "99.0.0", Date: time.Now().UTC(),
 			Assets: []vivaupdate.Asset{

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 // Package update asks a release feed whether a newer version exists. It only
 // reads: telling the user and opening the download page is the caller's job,
 // and nothing here replaces the running program.
@@ -415,7 +417,7 @@ func mapVivaPatches(patches []vivaupdate.Patch) []Patch {
 }
 
 // AppID is the application identifier the update feed names.
-const AppID = "dev.motty.app"
+const AppID = "io.github.panzhaohu666.qiyunterm"
 
 // ErrInterrupted reports a package download that stopped before the file was
 // complete: the connection failed, nothing arrived for a minute, a temporary

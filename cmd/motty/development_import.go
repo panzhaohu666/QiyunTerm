@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -18,5 +20,5 @@ func developmentImportSource(explicitDir string) (*workbench.DevelopmentSource, 
 	if err != nil {
 		return nil, err
 	}
-	return &workbench.DevelopmentSource{Directory: filepath.Join(config, "motty")}, nil
+	return &workbench.DevelopmentSource{Directory: filepath.Join(config, "qiyunterm")}, nil
 }

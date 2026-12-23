@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -204,6 +206,10 @@ type DragPreview interface {
 }
 
 type Options struct {
+	// ClassicLayout seeds a new desktop profile with files below the shell and monitoring on the left.
+	ClassicLayout bool
+	// ManualUpdates keeps the desktop off the upstream release feed.
+	ManualUpdates bool
 	// TerminalTransparency enables per-pixel desktop compositing for the main window.
 	TerminalTransparency bool
 	// DynamicWindowTransparency allows the main window to activate composition

@@ -24,3 +24,13 @@ The Catppuccin color schemes carry the Catppuccin palette (Copyright (c) 2021
 Catppuccin, MIT License), mapped to the sixteen colors as the
 catppuccin/xresources port maps them. The license text is in
 internal/workbench/schemes/LICENSE.
+
+QiyunTerm (栖云终端)
+Copyright 2026 QiyunTerm contributors
+
+This independent distribution is derived from Motty at commit
+13822f6f60f934aeba2f8824f6167ceadc452348. Changes include a new visual
+identity, Chinese desktop defaults, panel layout and settings, separate
+application and storage identifiers, manual upgrades, tests and documentation.
+The QiyunTerm icon and wordmarks replace the upstream application artwork.
+Motty's name and logo remain the property of their respective owners.

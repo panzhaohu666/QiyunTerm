@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -345,13 +347,13 @@ func TestStateDatabasePathFallsBackToTheDefaultDataDirectory(t *testing.T) {
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		t.Setenv("HOME", dir)
 	}
-	t.Setenv("MOTTY_DATA_DIR", "")
+	t.Setenv("QIYUNTERM_DATA_DIR", "")
 	explicit := filepath.Join(dir, "explicit")
-	t.Setenv("MOTTY_DATA_DIR", explicit)
+	t.Setenv("QIYUNTERM_DATA_DIR", explicit)
 	if got := stateDatabasePath(); got != filepath.Join(explicit, "config.db") {
 		t.Fatalf("explicit data directory: got %q", got)
 	}
-	t.Setenv("MOTTY_DATA_DIR", "")
+	t.Setenv("QIYUNTERM_DATA_DIR", "")
 	defaultDir, err := defaultDataDir()
 	if err != nil {
 		t.Fatal(err)
@@ -383,7 +385,7 @@ func relativePathFrom(t *testing.T, base, target string) string {
 }
 
 func TestBuildIdentityDoesNotChangeSharedDataNames(t *testing.T) {
-	if buildinfo.ProductName == "" || applicationID != "dev.motty.app" || vault.KeyService != "motty vault" {
+	if buildinfo.ProductName == "" || applicationID != "io.github.panzhaohu666.qiyunterm" || vault.KeyService != "qiyunterm vault" {
 		t.Fatalf("product=%q application=%q vault=%q", buildinfo.ProductName, applicationID, vault.KeyService)
 	}
 }

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -925,19 +927,17 @@ func (state *State) eachSettingsEntry(add func(settingsEntry)) {
 	row(settingsAbout, about.Platform, facts.platform)
 	row(settingsAbout, about.Build, facts.buildText(about))
 	row(settingsAbout, about.Runtime, facts.runtime)
-	group(settingsAbout, about.UpdateTitle, about.UpdateTitle, "")
-	row(settingsAbout, tools.GeneralUpdateSource, tools.GeneralUpdateSourceDescription)
-	row(settingsAbout, tools.GeneralUpdateStartup, tools.GeneralUpdateStartupDescription)
-	row(settingsAbout, tools.GeneralUpdate, tools.GeneralUpdateDescription)
-	group(settingsAbout, about.CommunityTitle, about.CommunityTitle, "")
-	row(settingsAbout, about.QQ, about.QQDescription)
-	row(settingsAbout, about.WeChat, about.WeChatDescription)
-	row(settingsAbout, about.Discord, "")
-	row(settingsAbout, about.Issues, "")
+	if !state.options.ManualUpdates && !updatesManagedByServer() {
+		group(settingsAbout, about.UpdateTitle, about.UpdateTitle, "")
+		row(settingsAbout, tools.GeneralUpdateSource, tools.GeneralUpdateSourceDescription)
+		row(settingsAbout, tools.GeneralUpdateStartup, tools.GeneralUpdateStartupDescription)
+		row(settingsAbout, tools.GeneralUpdate, tools.GeneralUpdateDescription)
+	}
 	group(settingsAbout, about.ProjectTitle, about.ProjectTitle, "")
 	row(settingsAbout, about.Repo, "")
 	row(settingsAbout, about.Docs, "")
 	row(settingsAbout, about.Viva, "")
+	row(settingsAbout, about.Issues, "")
 }
 
 // previewSettingsResult moves the page to a result without leaving the search:

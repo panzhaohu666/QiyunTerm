@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -22,7 +24,7 @@ func TestClaimSubprocessHelper(t *testing.T) {
 	if os.Getenv(claimHelperEnv) != "1" {
 		t.Skip("helper process")
 	}
-	dir := os.Getenv("MOTTY_DATA_DIR")
+	dir := os.Getenv("QIYUNTERM_DATA_DIR")
 	primary, claim, err := claimLaunch(dir, nil, func([]string) {})
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +56,7 @@ func TestSecondLaunchHandsOffWithoutOpeningStorage(t *testing.T) {
 	t.Setenv("TMP", runtimeDir)
 	dataDir := filepath.Join(dir, "data")
 	first := exec.Command(os.Args[0], "-test.run=^TestClaimSubprocessHelper$")
-	first.Env = append(os.Environ(), claimHelperEnv+"=1", "MOTTY_DATA_DIR="+dataDir)
+	first.Env = append(os.Environ(), claimHelperEnv+"=1", "QIYUNTERM_DATA_DIR="+dataDir)
 	if err := first.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +67,7 @@ func TestSecondLaunchHandsOffWithoutOpeningStorage(t *testing.T) {
 	waitForFile(t, filepath.Join(dataDir, "storage-opened"))
 
 	second := exec.Command(os.Args[0], "-test.run=^TestClaimSubprocessHelper$")
-	second.Env = append(os.Environ(), claimHelperEnv+"=1", "MOTTY_DATA_DIR="+dataDir)
+	second.Env = append(os.Environ(), claimHelperEnv+"=1", "QIYUNTERM_DATA_DIR="+dataDir)
 	output, err := second.CombinedOutput()
 	if err != nil {
 		t.Fatalf("second launch: %v\n%s", err, output)

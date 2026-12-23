@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -75,11 +77,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "mcp-serve" {
 		os.Exit(runMCPServe(os.Args[2:]))
 	}
-	if len(os.Args) > 1 && os.Args[1] == selfupdate.Command {
-		os.Exit(runApplyUpdate(os.Args[2:]))
-	}
-	if len(os.Args) > 1 && os.Args[1] == selfupdate.DebCommand {
-		os.Exit(runInstallDeb(os.Args[2:]))
+	if len(os.Args) > 1 && (os.Args[1] == selfupdate.Command || os.Args[1] == selfupdate.DebCommand) {
+		log.Print("QiyunTerm only supports manual updates")
+		os.Exit(1)
 	}
 	if os.Getenv("VIVA_HEADLESS") == "" && relaunchWithoutAsyncPreempt() {
 		return
@@ -375,14 +375,14 @@ func keystoreFor(dir string) vault.Keystore {
 // languageVariable names the environment variable that stands in for the
 // system's language ("en", "zh-CN"), so a script or a test run gets the same
 // texts on every computer. A language the user chose in Settings still wins.
-const languageVariable = "MOTTY_LANG"
+const languageVariable = "QIYUNTERM_LANG"
 
 // preferredLanguages is the language list the application starts from.
 func preferredLanguages() []string {
 	if tag := os.Getenv(languageVariable); tag != "" {
 		return []string{tag}
 	}
-	return app.PreferredLanguages()
+	return []string{"zh-CN"}
 }
 
 // knownHostsPath is where the known-hosts file lives for a data directory; the
@@ -633,7 +633,8 @@ func openWorkbenchWindow(application *app.Application, status *tray, hub *workbe
 		SetTrayIcon:             setTrayIcon,
 		SetGlobalToggleShortcut: setGlobalToggle,
 		GlobalShortcutPortal:    hotkeys.portal(),
-		Updater:                 updater(),
+		ClassicLayout:           true,
+		ManualUpdates:           true,
 		Quit:                    func() { windows.quitWithDocuments(application.Quit) },
 		AISettingsChanged: func() {
 			if elevatedRun {
@@ -844,17 +845,4 @@ func wrapContentWindowIcon(
 		}
 		return open(config, canvas)
 	}
-}
-
-// updater replaces the program with a newer release, or is nil when there is
-// nowhere to keep downloads.
-func updater() workbench.Updater {
-	if elevatedRun {
-		return nil // a program that replaces itself does so from the user's copy
-	}
-	dir := updatesDir(datadir.Current().Dir)
-	if dir == "" {
-		return nil
-	}
-	return selfupdate.New(dir)
 }
