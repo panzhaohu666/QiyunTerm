@@ -8,7 +8,7 @@
 <h1 align="center">栖云终端</h1>
 <p align="center">一个窗口里看服务器负载、执行命令、传文件。</p>
 <p align="center">
-  <a href="https://github.com/panzhaohu666/QiyunTerm/releases">Windows x64 预览版</a> ·
+  <a href="https://github.com/panzhaohu666/QiyunTerm/releases/latest">Windows x64 正式版</a> ·
   <a href="https://github.com/panzhaohu666/QiyunTerm/issues">问题反馈</a> ·
   <a href="LICENSE">Apache-2.0</a>
 </p>
@@ -19,12 +19,12 @@
 
 ## 第一次连接
 
-1. 从 [Releases](https://github.com/panzhaohu666/QiyunTerm/releases) 下载 Windows x64 压缩包，核对 SHA-256 后完整解压。预览版没有代码签名。
+1. 从 [最新正式版](https://github.com/panzhaohu666/QiyunTerm/releases/latest) 下载 Windows x64 压缩包，核对 SHA-256 后完整解压。当前版本没有代码签名。
 2. 打开 `QiyunTerm.exe`。同目录的 `conpty` 用于 Windows 本地终端，请保留整个文件夹。
 3. 选择「新建主机」，填写主机、端口和用户名。首次连接时，请通过可信渠道核对主机指纹。
 4. 服务器支持相应通道时，左侧显示 CPU、内存、磁盘和网络，底部打开 SFTP。可以直接拖动分隔线，或在设置中搜索「默认显示」分别关闭面板。资源监控会通过 SSH 在远端运行统计命令。对仅允许单一通道的跳板机，建议先关闭两项自动显示。
 
-已有 FinalShell 连接时，可以在主机页选择「导入/导出」，再选择 FinalShell 来源。先预览主机信息，确认后导入。已保存的加密密码不会迁移。建议先用一台测试主机验证登录与文件传输，保留原连接备份。
+从 FinalShell 迁移时，在主机页选择「导入/导出」→「从其他软件导入」→「FinalShell」。选择包含 `config.json` 和 `conn` 的数据文件夹后，程序会直接导入支持的 SSH 连接并显示结果。加密密码和私钥不会迁移。已在 0.1.0 导入过的连接无需重复导入。
 
 ## 栖云做了哪些调整
 
