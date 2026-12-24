@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -324,7 +326,19 @@ func TestSameServerCopySkipsSudoAndProbeRefusedViews(t *testing.T) {
 
 func runSameServerCopyScript(t *testing.T, targetDir string, sources []string) (string, error) {
 	t.Helper()
-	cmd := osexec.Command("sh", "-c", buildSameServerCopyScript(targetDir, sources))
+	// The POSIX script and its publisher both cd to the target. Start there
+	// and keep its quoted name in both paths, without a Windows drive prefix.
+	target := "../" + filepath.Base(targetDir)
+	relative := make([]string, len(sources))
+	for i, src := range sources {
+		rel, err := filepath.Rel(targetDir, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		relative[i] = filepath.ToSlash(rel)
+	}
+	cmd := osexec.Command("sh", "-c", buildSameServerCopyScript(target, relative))
+	cmd.Dir = targetDir
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }

@@ -86,7 +86,7 @@ func requireProcShell(t *testing.T) {
 	t.Helper()
 	if _, err := exec.LookPath("/bin/sh"); err != nil {
 		if runtime.GOOS == "windows" && errors.Is(err, exec.ErrNotFound) {
-			t.Skip("the procfs fixture requires /bin/sh")
+			t.Skip("the process test requires /bin/sh")
 		}
 		t.Fatal(err)
 	}

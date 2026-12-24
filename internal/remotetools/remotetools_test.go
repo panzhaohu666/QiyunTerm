@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package remotetools
 
 import (
@@ -83,6 +85,7 @@ func TestAListingThatIsAnErrorMessageIsReportedAsUnsupported(t *testing.T) {
 }
 
 func TestTheProcessListRunsOnThisComputer(t *testing.T) {
+	requireProcShell(t)
 	if _, err := exec.LookPath("ps"); err != nil {
 		t.Skip("no ps")
 	}

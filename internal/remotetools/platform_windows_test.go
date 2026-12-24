@@ -28,6 +28,15 @@ func TestWindowsRemoteProcessScriptOnRealCIM(t *testing.T) {
 		t.Skip("real Windows CIM query")
 	}
 	requireWindowsCIM(t, "root/cimv2", "Win32_Process")
+	// A fresh Windows runner may need several seconds to initialize the
+	// performance provider. Check it separately before exercising both shells
+	// with the unmodified production timeouts.
+	probe, stop := context.WithTimeout(context.Background(), 30*time.Second)
+	defer stop()
+	const counters = "Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -OperationTimeoutSec 15 -ErrorAction Stop | Out-Null"
+	if out, err := exec.CommandContext(probe, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", counters).CombinedOutput(); err != nil {
+		t.Fatalf("initialize CIM process counters: %v: %s", err, out)
+	}
 	for _, shell := range []string{"cmd", "powershell"} {
 		t.Run(shell, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
