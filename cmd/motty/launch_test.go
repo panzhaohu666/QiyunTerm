@@ -257,12 +257,18 @@ func TestClaimIdentityFollowsALinkedPath(t *testing.T) {
 		t.Skipf("cannot make a symlink: %v", err)
 	}
 
-	// The volume is normalized to lower case on Windows, so the whole path is
-	// compared without regard to case; the component names keep their spelling.
-	if spelled, err := canonicalExistingCase(link); err != nil {
+	// The temp directory may contain 8.3 aliases on Windows. Normalize the
+	// parent as canonicalPath does, but leave the junction itself in place:
+	// this assertion must still exercise the link entry, not its target.
+	parent, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := filepath.Join(parent, filepath.Base(link))
+	if spelled, err := canonicalExistingCase(entry); err != nil {
 		t.Fatalf("a link component has no on-disk case: %v", err)
-	} else if !strings.EqualFold(spelled, link) || filepath.Base(spelled) != filepath.Base(link) {
-		t.Fatalf("canonicalExistingCase(%q) = %q", link, spelled)
+	} else if !strings.EqualFold(spelled, entry) || filepath.Base(spelled) != filepath.Base(entry) {
+		t.Fatalf("canonicalExistingCase(%q) = %q", entry, spelled)
 	}
 
 	dataDir := filepath.Join(link, "motty-data")
@@ -270,12 +276,12 @@ func TestClaimIdentityFollowsALinkedPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a data folder through a link has no claim: %v", err)
 	}
-	again, err := claimInstanceID(dataDir)
+	again, err := claimInstanceID(filepath.Join(entry, "motty-data"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if first != again {
-		t.Fatalf("the same path claimed %q and then %q", first, again)
+		t.Fatalf("the linked path and its normalized spelling claimed %q and %q", first, again)
 	}
 	if first == applicationID {
 		t.Fatal("a linked data folder used the default claim")

@@ -73,7 +73,9 @@ Copy-Item -Path .\internal\localshell\conpty\x64 -Destination .\build\dist\conpt
 
 ### 如何确认推送触发了测试
 
-在本 fork 上，前四次 `main` 的测试均来自 `workflow_dispatch`。2026-12-24 在独立分支分别用 Git Data API（`73cbc89`）和普通 `git push`（`158277e`）快进，再取消分支过滤推送（`e6cd648`）。三次均有仓库推送记录，均未产生 `push` 运行。[同一工作流的手动调度](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51534451670)成功。仓库 Actions 已启用，工作流为 `active`，这些记录无法确定 GitHub 服务端未触发的具体原因。仅更换 Git 推送方式或删除分支过滤未解决问题。
+在本 fork 上，前四次 `main` 的测试均来自 `workflow_dispatch`。2026-12-24 在独立分支分别用 Git Data API（`73cbc89`）和普通 `git push`（`158277e`）快进，再取消分支过滤推送（`e6cd648`）。三次均有仓库推送记录，均未产生 `push` 运行。[同一工作流的手动调度](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51534451670)成功。仓库 Actions 已启用，工作流为 `active`，这些记录无法确定 GitHub 服务端未触发的具体原因。独立分支上仅更换 Git 推送方式或删除分支过滤未解决问题。
+
+随后用普通 Git 快进推送到 `main`，提交 `7505117` 在约 3 秒后[自动启动了测试](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51536332049)，事件为 `push`。该次 Windows 测试暴露了短路径问题，后续已修正测试中对临时目录路径的假设。建议优先使用普通 `git push origin main`，并按提交号确认运行记录。
 
 推送后按提交号核对事件。等 GitHub 登记运行后，若仍未查到对应 `push`，确认远端 `main` 仍指向待测提交，再执行下列手动补测命令。补测结果单独记为 `workflow_dispatch`。
 
