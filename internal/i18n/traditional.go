@@ -3006,6 +3006,8 @@ var traditionalTools = ToolsMessages{
 	ImportConnectionsBodyFmt:     "將匯入 %d 台新主機，已儲存的主機會被跳過。",
 	FinalShellPreviewTitle:       "預覽 FinalShell 連線",
 	FinalShellPreviewFmt:         "將新增 %d 台主機，跳過 %d 條重複連線和 %d 條不支援的連線。\n密碼和私密金鑰不會匯入。",
+	FinalShellIncomplete:         "部分連線或群組資訊可能不完整，請檢查 FinalShell 資料夾。",
+	FinalShellNoNewHosts:         "沒有新增主機。",
 	ImportPasswordPreviewBodyFmt: "將匯入 %d 台新主機；找到 %d 個可讀取的登入密碼，可儲存 %d 個。不會覆蓋已有密碼。",
 	ImportConnectionsOnly:        "僅匯入連線",
 	ImportSavePasswords:          "儲存密碼",

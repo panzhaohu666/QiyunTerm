@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package sftpclient
 
 import (
@@ -5,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -70,6 +73,15 @@ func TestSaveDocumentKeepsSymbolicLinkAndWritesTarget(t *testing.T) {
 	if err := os.WriteFile(target, []byte("<old/>\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	before, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The test server uses the local filesystem. Windows reports writable files as 0666.
+	wantMode := before.Mode().Perm()
+	if runtime.GOOS != "windows" && wantMode != 0o600 {
+		t.Fatalf("initial target mode = %04o, want 0600", wantMode)
+	}
 	if err := os.Symlink("config.xml", filepath.Join(root, "current.xml")); err != nil {
 		t.Fatal(err)
 	}
@@ -89,8 +101,12 @@ func TestSaveDocumentKeepsSymbolicLinkAndWritesTarget(t *testing.T) {
 	if link, err := os.Readlink(filepath.Join(root, "current.xml")); err != nil || link != "config.xml" {
 		t.Fatalf("link = %q, %v; want config.xml", link, err)
 	}
-	if info, err := os.Stat(target); err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("target mode = %v, %v; want 0600", info, err)
+	after, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := after.Mode().Perm(); got != wantMode {
+		t.Fatalf("target mode after save = %04o, want %04o", got, wantMode)
 	}
 }
 

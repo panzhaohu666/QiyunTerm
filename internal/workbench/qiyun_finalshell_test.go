@@ -71,6 +71,9 @@ func TestQiyunFinalShellPreviewBeforeSaving(t *testing.T) {
 		t.Fatal("expected both existing connections to be counted as duplicates")
 	}
 	_, texts = paintedTexts(reopened)
+	if contains(texts, reopened.messages.Tools.FinalShellIncomplete) {
+		t.Error("ordinary duplicates should not trigger a parser warning")
+	}
 	if contains(texts, reopened.messages.Tools.ImportConnectionsOnly) {
 		t.Fatal("empty preview still offers import")
 	}
@@ -133,5 +136,55 @@ func TestQiyunFinalShellPreviewProtectsHostDetailsAndStaleCatalog(t *testing.T) 
 	state.Click(hitImportPreviewClose)
 	if state.modal != modalNone || len(state.hosts) != 0 {
 		t.Fatal("closing the preview saved a host")
+	}
+}
+
+func TestQiyunFinalShellPreviewWarnsAboutIncompleteData(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "conn")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "private_connect_config.json"), []byte(`{"id":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	options := freshOptions(t)
+	options.OpenDirectory = func(app.OpenDirectoryOptions) (string, error) { return root, nil }
+	state := newTestState(t, options)
+	state.animationsOff = true
+	view := gridPageWindow(t, state, gfx.Size{Width: 720, Height: 465})
+	open := func() {
+		t.Helper()
+		state.Click(hitImportSessions)
+		state.Click(hitImportFinalShell)
+		if err := view.Frame(); err != nil {
+			t.Fatal(err)
+		}
+		if err := view.Rest(); err != nil {
+			t.Fatal(err)
+		}
+		if state.modal != modalSessionImportPreview || len(state.hosts) != 0 {
+			t.Fatal("expected an unsaved preview")
+		}
+		if !contains(view.Texts(), "incomplete") || contains(view.Texts(), "private_connect_config") {
+			t.Errorf("expected a warning without the source file name: %q", view.Texts())
+		}
+	}
+	open()
+	if err := view.ClickLabel(state.messages.SSHConfigDone); err != nil {
+		t.Fatal(err)
+	}
+	if err := view.Rest(); err != nil {
+		t.Fatal(err)
+	}
+	if state.modal != modalNone || state.status != state.messages.Tools.FinalShellNoNewHosts || len(state.hosts) != 0 {
+		t.Errorf("Done should close without cancelling or saving: status=%q", state.status)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "b_connect_config.json"), []byte(`{"id":"b","host":"ok.example.test","user_name":"demo"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	open()
+	if !contains(view.Texts(), "ok.example.test") || !contains(view.Texts(), state.messages.Tools.ImportConnectionsOnly) {
+		t.Error("valid connection should still be available alongside the warning")
 	}
 }

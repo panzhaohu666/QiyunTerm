@@ -534,6 +534,8 @@ type ToolsMessages struct {
 	ImportConnectionsBodyFmt     string
 	FinalShellPreviewTitle       string
 	FinalShellPreviewFmt         string
+	FinalShellIncomplete         string
+	FinalShellNoNewHosts         string
 	ImportConnectionsOnly        string
 	ImportSavePasswords          string
 	ImportPasswordsSavedFmt      string

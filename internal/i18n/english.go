@@ -3006,6 +3006,8 @@ var englishTools = ToolsMessages{
 	ImportConnectionsBodyFmt:     "Import %d new hosts. Hosts already saved are skipped.",
 	FinalShellPreviewTitle:       "Preview FinalShell connections",
 	FinalShellPreviewFmt:         "Add %d new hosts. Skip %d duplicate and %d unsupported connections.\nPasswords and private keys won’t be imported.",
+	FinalShellIncomplete:         "Connections or groups may be incomplete. Check the FinalShell data folder.",
+	FinalShellNoNewHosts:         "No new hosts were added.",
 	ImportPasswordPreviewBodyFmt: "Import %d new hosts; %d readable login passwords found, %d can be saved. Existing passwords will not be replaced.",
 	ImportConnectionsOnly:        "Connections only",
 	ImportSavePasswords:          "Save passwords",

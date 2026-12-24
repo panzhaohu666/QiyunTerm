@@ -85,6 +85,7 @@ type sessionImportPreview struct {
 
 type finalShellPreview struct {
 	unsupported int
+	incomplete  bool
 	list        ui.ListState
 }
 
@@ -305,7 +306,10 @@ func (state *State) prepareSessionImport(client sessionimport.Client, result ses
 		}
 		state.dialogError = ""
 		if client == sessionimport.FinalShell {
-			state.sessionImport.finalShell = &finalShellPreview{unsupported: result.Skipped}
+			state.sessionImport.finalShell = &finalShellPreview{
+				unsupported: result.Skipped,
+				incomplete:  len(result.Warnings) > 0,
+			}
 		} else if changes, err := state.sessionImportPasswordChanges(); err != nil {
 			state.dialogError = state.hostPasswordSaveError(err)
 		} else {
@@ -540,6 +544,10 @@ func (state *State) declareSessionImportPreview() {
 	if fs := preview.finalShell; fs != nil {
 		title = m.FinalShellPreviewTitle
 		description = fmt.Sprintf(m.FinalShellPreviewFmt, len(hosts), preview.plan.duplicateHosts, fs.unsupported)
+		if fs.incomplete {
+			// Raw parser warnings may contain private file names and paths.
+			description += "\n" + m.FinalShellIncomplete
+		}
 		height = dialogContentHeight(ui.Canvas(), *ui.PageTheme(), dialogViewport(), width, description,
 			bodyHeight+float32(min(len(hosts), 7))*rowHeight)
 	}
@@ -716,10 +724,13 @@ func (state *State) missingSessionPasswords(passwords []sessionImportPassword) (
 func (state *State) clickSessionImportPreview(id gfx.ID) {
 	switch id {
 	case hitImportPreviewCancel, hitImportPreviewClose:
+		state.status = state.messages.Tools.ImportCanceled
+		if state.sessionImport.finalShell != nil && len(state.sessionImport.plan.hosts) == 0 {
+			state.status = state.messages.Tools.FinalShellNoNewHosts
+		}
 		state.sessionImport = sessionImportPreview{}
 		state.dialogError = ""
 		state.modal = modalNone
-		state.status = state.messages.Tools.ImportCanceled
 	case hitImportConnectionsOnly, hitImportSavePasswords:
 		if state.sessionImport.finalShell != nil && (id == hitImportSavePasswords || len(state.sessionImport.plan.hosts) == 0) {
 			return
