@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -188,7 +190,7 @@ func TestJMSHandlerSettingWarnsAndReconcilesWhenOSKeepsOtherHandler(t *testing.T
 	_, texts = paintedTexts(state)
 	if state.jmsHandlerFeedbackText() != state.messages.Tools.GeneralJMSHandlerBlocked ||
 		containsSubstring(texts, "OpenWith.exe") ||
-		!containsSubstring(texts, "did not switch jms:// links to Motty") {
+		!containsSubstring(texts, "did not switch jms:// links to QiyunTerm") {
 		t.Fatalf("OpenWith.exe route feedback = %q / texts = %q, want generic blocked guidance without OpenWith.exe",
 			state.jmsHandlerFeedbackText(), texts)
 	}

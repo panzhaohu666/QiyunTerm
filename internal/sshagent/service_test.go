@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package sshagent
 
 import (
@@ -12,9 +14,11 @@ import (
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
+	"motty/internal/testutil"
 )
 
 func TestServiceServesAgentProtocolAndStops(t *testing.T) {
+	testutil.RequireNamedPipe(t)
 	_, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +70,7 @@ func TestServiceServesAgentProtocolAndStops(t *testing.T) {
 }
 
 func TestServiceCloseInterruptsConnectedClients(t *testing.T) {
+	testutil.RequireNamedPipe(t)
 	service, err := Start(NewBroker(func(context.Context) ([]Identity, error) { return nil, nil }, nil))
 	if err != nil {
 		t.Fatal(err)

@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package sessionlog
 
 import (
@@ -690,7 +692,11 @@ func TestTransportConnectedIsNotYetAnOpenShell(t *testing.T) {
 }
 
 func TestStoreOpensAHomePathContainingSQLiteURICharacters(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "home?#%", "session-logs.db")
+	home := "home?#%"
+	if runtime.GOOS == "windows" {
+		home = "home%3F#%" // Literal '?' is not a valid Windows filename character.
+	}
+	path := filepath.Join(t.TempDir(), home, "session-logs.db")
 	store, err := Open(path)
 	if err != nil {
 		t.Fatalf("Open path with URI characters: %v", err)
@@ -699,6 +705,9 @@ func TestStoreOpensAHomePathContainingSQLiteURICharacters(t *testing.T) {
 	startRecord(t, store, sampleRecord(id, testBase()))
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("expected database at the literal path: %v", err)
 	}
 	reopened, err := Open(path)
 	if err != nil {

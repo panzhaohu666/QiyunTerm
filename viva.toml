@@ -7,7 +7,7 @@
 [app]
 name = "QiyunTerm"
 id = "io.github.panzhaohu666.qiyunterm"
-version = "0.2.1"
+version = "0.2.2"
 executable = "QiyunTerm"
 package = "./cmd/motty"
 icon = "assets/icon.png"

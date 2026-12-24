@@ -1,10 +1,13 @@
 //go:build !js
 
+// Modified by QiyunTerm contributors, 2026.
+
 package knownhosts
 
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -25,7 +28,12 @@ func TestMergeCreatesMissingFileAndPreservesContents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0600 {
-		t.Fatalf("permissions = %v", info.Mode())
+	want := os.FileMode(0o600)
+	if runtime.GOOS == "windows" {
+		// os.Stat reports the read-only attribute, not the Windows ACL.
+		want = 0o666
+	}
+	if !info.Mode().IsRegular() || info.Mode().Perm() != want {
+		t.Fatalf("mode = %v, want a regular file with permissions %04o", info.Mode(), want)
 	}
 }

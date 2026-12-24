@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -206,6 +208,7 @@ func TestImportSnippetsFromXshellArchive(t *testing.T) {
 }
 
 func TestExportSnippetsRoundTrips(t *testing.T) {
+	requirePrivateFileExport(t)
 	_, options := newWorld(t)
 	chord := keymap.Chord{Modifiers: keymap.Primary | gfx.ModifierShift, Char: 'k'}
 	seedSnippets(t, options,

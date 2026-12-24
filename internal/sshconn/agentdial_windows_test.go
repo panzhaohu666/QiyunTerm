@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package sshconn
 
 import (
@@ -12,6 +14,7 @@ import (
 
 	"github.com/Microsoft/go-winio"
 	"golang.org/x/crypto/ssh/agent"
+	"motty/internal/testutil"
 )
 
 // PuTTY derives Pageant's pipe suffix from the CryptProtectMemory-obscured
@@ -74,6 +77,7 @@ func TestPageantFallbackFindsPipe(t *testing.T) {
 	if got := pageantAgentAddress(); got != address {
 		t.Fatalf("pageantAgentAddress = %q, want %q", got, address)
 	}
+	testutil.RequireNamedPipe(t)
 	link, err := dialAgent(address)
 	if err != nil {
 		t.Fatal(err)

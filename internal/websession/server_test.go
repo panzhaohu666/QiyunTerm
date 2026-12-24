@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package websession
 
 import (
@@ -11,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -739,7 +742,8 @@ func TestSessionProtocolRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(raw, &cwd); err != nil {
 		t.Fatal(err)
 	}
-	filePath := filepath.Join(cwd.Path, "hello.txt")
+	// SFTP paths use forward slashes, including the /C:/ prefix on Windows.
+	filePath := path.Join(cwd.Path, "hello.txt")
 	raw, err = client.call("sftp_open_transfer", SftpOpenFileArgs{ID: sftpOpen.ID, Path: filePath, Flags: os.O_WRONLY | os.O_CREATE | os.O_TRUNC})
 	if err != nil {
 		t.Fatal(err)
@@ -754,7 +758,7 @@ func TestSessionProtocolRoundTrip(t *testing.T) {
 	if _, err := client.call("sftp_close_file", SftpFileArgs{Handle: writeHandle.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := os.ReadFile(filePath); err != nil || string(data) != "hello sftp" {
+	if data, err := os.ReadFile(filepath.Join(sshServer.dir, "hello.txt")); err != nil || string(data) != "hello sftp" {
 		t.Fatalf("server file = %q, %v", data, err)
 	}
 	raw, err = client.call("sftp_open_transfer", SftpOpenFileArgs{ID: sftpOpen.ID, Path: filePath, Flags: os.O_RDONLY})

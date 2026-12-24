@@ -11,9 +11,11 @@ import (
 	"testing"
 
 	"motty/internal/fidoaskpass"
+	"motty/internal/testutil"
 )
 
 func TestFidoAskpassCarriesThePromptAndAnswer(t *testing.T) {
+	testutil.RequireNamedPipe(t)
 	dir, err := os.MkdirTemp("", "motty-ask-")
 	if err != nil {
 		t.Fatal(err)
@@ -62,6 +64,7 @@ func TestFidoAskpassCarriesThePromptAndAnswer(t *testing.T) {
 }
 
 func TestFidoAskpassFailsWhenTheWindowCancels(t *testing.T) {
+	testutil.RequireNamedPipe(t)
 	dir, err := os.MkdirTemp("", "motty-ask-")
 	if err != nil {
 		t.Fatal(err)
@@ -71,23 +74,31 @@ func TestFidoAskpassFailsWhenTheWindowCancels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
+	t.Setenv("SSH_ASKPASS_PROMPT", "")
 	t.Setenv("MOTTY_FIDO_ASKPASS_SOCKET", address)
 	t.Setenv("MOTTY_FIDO_ASKPASS_TOKEN", "token")
+	done := make(chan error, 1)
 	go func() {
 		connection, err := listener.Accept()
 		if err != nil {
+			done <- err
 			return
 		}
 		defer connection.Close()
 		var incoming fidoaskpass.Request
 		if err := json.NewDecoder(connection).Decode(&incoming); err != nil {
+			done <- err
 			return
 		}
-		_ = json.NewEncoder(connection).Encode(fidoaskpass.Response{OK: false})
+		done <- json.NewEncoder(connection).Encode(fidoaskpass.Response{OK: false})
 	}()
 	var output bytes.Buffer
-	if code := fidoAskpass([]string{"Enter PIN"}, &output); code == 0 {
+	code := fidoAskpass([]string{"Enter PIN"}, &output)
+	listener.Close() // Unblock Accept if the helper failed before connecting.
+	if err := <-done; err != nil {
+		t.Fatalf("deliver cancellation: %v", err)
+	}
+	if code == 0 {
 		t.Fatal("a cancelled prompt succeeded")
 	}
 	if output.Len() != 0 {

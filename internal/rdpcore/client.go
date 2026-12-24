@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 // Package rdp provides a pure Go implementation of the Microsoft Remote Desktop Protocol client.
 //
 // This package implements MS-RDPBCGR (Remote Desktop Protocol: Basic Connectivity and Graphics Remoting)
@@ -40,6 +42,7 @@ import (
 	"math/big"
 	"net"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -1113,9 +1116,11 @@ func standardSecurityKeyDER(key sec.RSAPublicKey) ([]byte, error) {
 // peerClosed reports whether err is the peer closing or resetting the
 // connection itself, as opposed to a timeout, a local close, or bad data.
 func peerClosed(err error) bool {
+	// Winsock reports WSAECONNRESET, distinct from Go's synthetic ECONNRESET on Windows.
+	const wsaConnReset syscall.Errno = 10054
 	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
 		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.ECONNABORTED) ||
-		errors.Is(err, syscall.EPIPE)
+		errors.Is(err, syscall.EPIPE) || (runtime.GOOS == "windows" && errors.Is(err, wsaConnReset))
 }
 
 // negotiateX224 performs a single X.224 connection negotiation attempt with

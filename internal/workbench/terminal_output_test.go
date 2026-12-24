@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -10,6 +12,7 @@ import (
 )
 
 func TestSaveTerminalOutputIncludesGutterTimeOnlyWhenEnabled(t *testing.T) {
+	requirePrivateFileExport(t)
 	state, session, _ := selectionState()
 	state.viewport.Width = 600
 	stamp := time.Date(2026, 1, 2, 23, 59, 59, 0, time.Local).UnixMilli()

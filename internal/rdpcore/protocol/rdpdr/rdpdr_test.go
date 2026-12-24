@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package rdpdr
 
 import (
@@ -5,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -46,6 +49,7 @@ func TestFiletimeRoundTrip(t *testing.T) {
 func TestPathTraversal(t *testing.T) {
 	root := t.TempDir()
 	dev := NewDiskDevice(1, "test", root, false, slog.New(slog.DiscardHandler))
+	t.Cleanup(dev.Close)
 
 	tests := []struct {
 		name   string
@@ -133,15 +137,19 @@ func TestFileInfoToAttributes(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "readonly.txt"), []byte("hi"), 0444)
 	os.WriteFile(filepath.Join(root, ".hidden"), []byte("hi"), 0644)
 
+	dotAttr := uint32(FileAttrHidden)
+	if runtime.GOOS == "windows" {
+		dotAttr = FileAttrNormal // Windows uses the native hidden bit, not the name.
+	}
 	tests := []struct {
 		name     string
 		path     string
 		wantAttr uint32
 	}{
 		{"directory", filepath.Join(root, "dir"), FileAttrDirectory},
-		{"normal file", filepath.Join(root, "normal.txt"), FileAttrNormal | FileAttrArchive},
-		{"read-only file", filepath.Join(root, "readonly.txt"), FileAttrReadOnly | FileAttrArchive},
-		{"hidden dotfile", filepath.Join(root, ".hidden"), FileAttrHidden | FileAttrArchive},
+		{"normal file", filepath.Join(root, "normal.txt"), FileAttrNormal},
+		{"read-only file", filepath.Join(root, "readonly.txt"), FileAttrReadOnly},
+		{"dotfile", filepath.Join(root, ".hidden"), dotAttr},
 	}
 
 	for _, tc := range tests {
@@ -152,15 +160,8 @@ func TestFileInfoToAttributes(t *testing.T) {
 			}
 			got := fileInfoToAttributes(fi)
 
-			// Check that expected flags are present
-			if tc.wantAttr&FileAttrDirectory != 0 && got&FileAttrDirectory == 0 {
-				t.Errorf("expected FileAttrDirectory, got 0x%08X", got)
-			}
-			if tc.wantAttr&FileAttrReadOnly != 0 && got&FileAttrReadOnly == 0 {
-				t.Errorf("expected FileAttrReadOnly, got 0x%08X", got)
-			}
-			if tc.wantAttr&FileAttrHidden != 0 && got&FileAttrHidden == 0 {
-				t.Errorf("expected FileAttrHidden, got 0x%08X", got)
+			if got != tc.wantAttr {
+				t.Errorf("attributes = 0x%08X, want 0x%08X", got, tc.wantAttr)
 			}
 		})
 	}
@@ -232,7 +233,7 @@ func userLoggedOnPDU() []byte {
 }
 
 // recordingHandler returns a Handler that records every PDU it sends.
-func recordingHandler(t *testing.T) (*Handler, *[][]byte) {
+func recordingHandler(t *testing.T, withDrive bool) (*Handler, *[][]byte) {
 	t.Helper()
 	var sent [][]byte
 	sendFn := func(data []byte) error {
@@ -240,13 +241,16 @@ func recordingHandler(t *testing.T) (*Handler, *[][]byte) {
 		return nil
 	}
 	h := NewHandler(sendFn, slog.New(slog.DiscardHandler), "TESTPC")
+	if withDrive {
+		h.AddDrive(1, "share", t.TempDir(), false)
+	}
+	// Cleanups run in reverse order. Release the drive before TempDir removes it.
 	t.Cleanup(h.Close)
 	return h, &sent
 }
 
 func TestInitSequence(t *testing.T) {
-	h, sent := recordingHandler(t)
-	h.AddDrive(1, "share", t.TempDir(), false)
+	h, sent := recordingHandler(t, true)
 
 	// Step 1: Server Announce Request → Client Announce Reply + Client Name
 	h.ProcessPDU(serverAnnounce(1, 13))
@@ -331,8 +335,7 @@ func TestInitSequence(t *testing.T) {
 }
 
 func TestCapabilityResponseIncludesDriveOnlyWhenServerAnnouncedIt(t *testing.T) {
-	h, sent := recordingHandler(t)
-	h.AddDrive(1, "share", t.TempDir(), false)
+	h, sent := recordingHandler(t, true)
 	h.ProcessPDU(serverAnnounce(1, 13))
 	*sent = (*sent)[:0]
 
@@ -361,8 +364,7 @@ func TestCapabilityResponseIncludesDriveOnlyWhenServerAnnouncedIt(t *testing.T) 
 func TestUserLoggedOnBeforeClientIDConfirm(t *testing.T) {
 	// Windows may send User Logged On right after the capability exchange,
 	// without waiting for Client ID Confirm to be followed by anything else.
-	h, sent := recordingHandler(t)
-	h.AddDrive(1, "share", t.TempDir(), false)
+	h, sent := recordingHandler(t, true)
 	h.ProcessPDU(serverAnnounce(1, 13))
 	h.ProcessPDU(coreCapabilityRequest(true))
 	*sent = (*sent)[:0]
@@ -382,8 +384,7 @@ func TestUserLoggedOnBeforeCoreCapability(t *testing.T) {
 	// On a session re-handshake Windows can send User Logged On before the
 	// new Server Core Capability Request. The drives wait for the capability
 	// response and then go out once Client ID Confirm has also arrived.
-	h, sent := recordingHandler(t)
-	h.AddDrive(1, "share", t.TempDir(), false)
+	h, sent := recordingHandler(t, true)
 	h.ProcessPDU(serverAnnounce(1, 13))
 	*sent = (*sent)[:0]
 
@@ -405,8 +406,7 @@ func TestUserLoggedOnBeforeCoreCapability(t *testing.T) {
 func TestRDP51AnnouncesDrivesWithoutUserLoggedOn(t *testing.T) {
 	// RDP 5.1 servers never send Server User Logged On; drives go out once
 	// capabilities and Client ID Confirm are done.
-	h, sent := recordingHandler(t)
-	h.AddDrive(1, "share", t.TempDir(), false)
+	h, sent := recordingHandler(t, true)
 	h.ProcessPDU(serverAnnounce(1, 0x0005))
 	*sent = (*sent)[:0]
 	h.ProcessPDU(coreCapabilityRequest(true))
@@ -421,7 +421,7 @@ func TestRDP51AnnouncesDrivesWithoutUserLoggedOn(t *testing.T) {
 }
 
 func TestNoEmptyDeviceListIsSent(t *testing.T) {
-	h, sent := recordingHandler(t)
+	h, sent := recordingHandler(t, false)
 	h.ProcessPDU(serverAnnounce(1, 13))
 	*sent = (*sent)[:0]
 	h.ProcessPDU(coreCapabilityRequest(true))
@@ -446,6 +446,7 @@ func TestDeviceListWireFormat(t *testing.T) {
 	h := NewHandler(sendFn, slog.New(slog.DiscardHandler), "PC")
 	h.serverCapGenVer = GeneralCapVersion2 // simulate server announcing VERSION_02
 	h.AddDrive(42, "MYSHARE", t.TempDir(), false)
+	t.Cleanup(h.Close)
 
 	// Trigger device list with drives included
 	h.sendDeviceList()
@@ -502,6 +503,7 @@ func driveAnnounce(t *testing.T, name string) (dosName, deviceData string) {
 		return nil
 	}, slog.New(slog.DiscardHandler), "PC")
 	h.AddDrive(1, name, t.TempDir(), false)
+	t.Cleanup(h.Close)
 	h.sendDeviceList()
 	if len(sent) != 1 {
 		t.Fatalf("expected 1 PDU, got %d", len(sent))
@@ -579,6 +581,7 @@ func TestReadOnlyRejectsWrite(t *testing.T) {
 
 	h := NewHandler(sendFn, slog.New(slog.DiscardHandler), "PC")
 	h.AddDrive(1, "share", root, true) // readOnly = true
+	t.Cleanup(h.Close)
 
 	dev := h.devices[1]
 

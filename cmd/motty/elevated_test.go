@@ -1,5 +1,7 @@
 //go:build darwin || windows || linux
 
+// Modified by QiyunTerm contributors, 2026.
+
 package main
 
 import (
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/app"
+	"motty/internal/testutil"
 	"motty/internal/workbench"
 )
 
@@ -42,6 +45,7 @@ func TestElevatedCopyKeepsItsOwnClaimApartFromTheUsersCopy(t *testing.T) {
 	}
 
 	// A second elevated launch is handed to the first one.
+	testutil.RequireNamedPipe(t)
 	primary, _, err = claimLaunchAs(dataDir, true, request, func([]string) {})
 	if err != nil || primary {
 		t.Fatalf("a second elevated launch: primary=%v err=%v", primary, err)

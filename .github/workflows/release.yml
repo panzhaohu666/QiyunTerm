@@ -1,0 +1,105 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['qiyun-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  build:
+    if: >-
+      (github.event_name == 'push' && github.event.created && !github.event.deleted) ||
+      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/qiyun-'))
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        id: source
+        with:
+          path: QiyunTerm
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: vivaui/viva
+          ref: 9383216e3928c295e1b27a3c35d08034ce3ccf0d
+          path: viva
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: QiyunTerm/go.mod
+          cache-dependency-path: |
+            QiyunTerm/go.sum
+            viva/go.sum
+      - name: Check version and QiyunTerm regressions
+        working-directory: QiyunTerm
+        run: go test -count=1 -run '^Test(Qiyun|CurrentMatchesTheManifest$)' ./cmd/motty ./internal/workbench ./internal/update
+      - name: Build and verify unsigned Windows x64 package
+        working-directory: QiyunTerm
+        shell: pwsh
+        run: |
+          python ./tools/package-windows.py "$env:GITHUB_REF_NAME"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = $env:GITHUB_REF_NAME.Substring('qiyun-'.Length)
+          $archive = "build/release/QiyunTerm-$version-windows-x64.zip"
+          $dest = Join-Path $env:RUNNER_TEMP 'qiyun-release'
+          Expand-Archive -LiteralPath $archive -DestinationPath $dest
+          $info = (Get-Item -LiteralPath "$dest/QiyunTerm.exe").VersionInfo
+          if ($info.ProductName -ne 'QiyunTerm' -or $info.ProductVersion -ne $version) {
+            throw 'Program version differs from the release tag'
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: |
+            QiyunTerm/build/release/QiyunTerm-*-windows-x64.zip
+            QiyunTerm/build/release/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+      - name: Verify assets and create a new release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^qiyun-([0-9]+\.[0-9]+\.[0-9]+)$') { throw 'Unexpected release tag' }
+          $version = $Matches[1]
+          $archive = "QiyunTerm-$version-windows-x64.zip"
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content -LiteralPath SHA256SUMS.txt -Raw) -cne "$hash  $archive`n") {
+            throw 'Release filename or SHA-256 mismatch'
+          }
+
+          # Qualify the tag to avoid resolving a branch with the same name.
+          $repo = "repos/$env:GH_REPO"
+          $head = gh api "$repo/commits/tags%2F$tag" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or !$head -or $head -ne $env:COMMIT) { throw 'Cannot confirm release commit' }
+          $tags = gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot list existing releases' }
+          if ($tags -ccontains $tag) { throw "Release $tag already exists" }
+
+          $notes = "此版本未签名。请核对 SHA256SUMS.txt 后完整解压，保留 conpty 文件夹。"
+          $notes += "`n`n[更新日志](https://github.com/$env:GH_REPO/blob/$env:COMMIT/CHANGELOG.md)"
+          gh release create $tag $archive SHA256SUMS.txt --verify-tag `
+            --title "栖云终端 QiyunTerm $version · Windows x64 正式版" --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }

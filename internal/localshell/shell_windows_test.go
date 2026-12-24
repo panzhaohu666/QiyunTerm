@@ -1,5 +1,7 @@
 //go:build windows
 
+// Modified by QiyunTerm contributors, 2026.
+
 package localshell
 
 import (
@@ -184,6 +186,9 @@ func TestConPTYCtrlCChild(t *testing.T) {
 // reaches a terminal opened from the desktop (issue #1702).
 func TestConPTYShellSeesUserVariablesSetAfterTheApplicationStarted(t *testing.T) {
 	key, err := registry.OpenKey(registry.CURRENT_USER, "Environment", registry.SET_VALUE)
+	if err == windows.ERROR_ACCESS_DENIED && os.Getenv("GITHUB_ACTIONS") != "true" {
+		t.Skip("cannot create the test variable: HKCU\\Environment denies SET_VALUE")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

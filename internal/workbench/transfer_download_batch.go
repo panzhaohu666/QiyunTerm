@@ -1,6 +1,9 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -21,9 +24,13 @@ const (
 
 var downloadSequence atomic.Uint64
 
+// Reports can move between windows and multiple batches can finish in one
+// clock tick. Keep their settlement order independent of the wall clock.
+var downloadSettlementSequence atomic.Uint64
+
 type downloadReport struct {
 	server, address string
-	settledAt       time.Time
+	settledOrder    uint64
 
 	label                                                     string
 	total, completed, failed, canceled, interrupted, rejected int
@@ -173,20 +180,20 @@ func (center *transferCenter) trimDownloadReports() {
 	settled := 0
 	for _, r := range h.reports {
 		if r.unfinished() != 0 {
-			r.settledAt = time.Time{}
+			r.settledOrder = 0
 			continue
 		}
-		if r.settledAt.IsZero() {
-			r.settledAt = time.Now()
+		if r.settledOrder == 0 {
+			r.settledOrder = downloadSettlementSequence.Add(1)
 		}
 		settled++
 	}
 	if settled <= maxDownloadReports {
 		return
 	}
-	slices.SortStableFunc(h.reports, func(a, b *downloadReport) int { return a.settledAt.Compare(b.settledAt) })
+	slices.SortStableFunc(h.reports, func(a, b *downloadReport) int { return cmp.Compare(a.settledOrder, b.settledOrder) })
 	center.dropReports(func(r *downloadReport) bool {
-		if settled <= maxDownloadReports || r.settledAt.IsZero() || (r == h.selected && h.reviewing) {
+		if settled <= maxDownloadReports || r.settledOrder == 0 || (r == h.selected && h.reviewing) {
 			return false
 		}
 		settled--

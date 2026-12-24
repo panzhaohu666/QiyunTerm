@@ -1,9 +1,7 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package remotetools
 
-// These tests only build on Windows. The default CI runs Linux, so this file
-// is a Windows developer-machine check; the Windows job in .github/workflows/
-// tests.yml runs the package with -short, which skips the real CIM query and
-// leaves the command-and-parser tests there.
 import (
 	"context"
 	"os"
@@ -27,8 +25,9 @@ func (r windowsCommandRunner) RunCommand(ctx context.Context, c string, _ int) (
 }
 func TestWindowsRemoteProcessScriptOnRealCIM(t *testing.T) {
 	if testing.Short() {
-		t.Skip("real CIM queries do not run in the short Windows CI job")
+		t.Skip("real Windows CIM query")
 	}
+	requireWindowsCIM(t, "root/cimv2", "Win32_Process")
 	for _, shell := range []string{"cmd", "powershell"} {
 		t.Run(shell, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

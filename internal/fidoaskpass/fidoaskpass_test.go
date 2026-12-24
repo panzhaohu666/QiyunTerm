@@ -1,12 +1,17 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package fidoaskpass
 
 import (
 	"encoding/json"
 	"os"
 	"testing"
+
+	"motty/internal/testutil"
 )
 
 func TestAskpassRoundTrip(t *testing.T) {
+	testutil.RequireNamedPipe(t)
 	dir, err := os.MkdirTemp("", "motty-ask-")
 	if err != nil {
 		t.Fatal(err)

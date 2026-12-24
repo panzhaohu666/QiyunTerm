@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package remotetools
 
 import (
@@ -7,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -78,6 +81,17 @@ type procFixtureRunner struct {
 	log  string
 }
 
+// Without the shell, negative cases can pass just because exec failed.
+func requireProcShell(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("/bin/sh"); err != nil {
+		if runtime.GOOS == "windows" && errors.Is(err, exec.ErrNotFound) {
+			t.Skip("the procfs fixture requires /bin/sh")
+		}
+		t.Fatal(err)
+	}
+}
+
 func (runner *procFixtureRunner) RunCommand(ctx context.Context, command string, _ int) ([]byte, error) {
 	command = strings.ReplaceAll(command, "/proc/", runner.root+"/")
 	prelude := "kill() { printf '%s\\n' \"kill $*\" >> \"$ACTION_LOG\"; }; renice() { printf '%s\\n' \"renice $*\" >> \"$ACTION_LOG\"; }; "
@@ -106,6 +120,7 @@ func procFixture(t *testing.T, ticks, comm string) *procFixtureRunner {
 }
 
 func TestGuardedShellChecksBootAndTicksBeforeEveryMutation(t *testing.T) {
+	requireProcShell(t)
 	for _, test := range []struct {
 		name, ticks, identity, comm string
 		want                        error
@@ -148,6 +163,7 @@ func TestGuardedShellChecksBootAndTicksBeforeEveryMutation(t *testing.T) {
 	}
 }
 func TestIdentityProbeDoesNotInterpretProcessCommandAsShell(t *testing.T) {
+	requireProcShell(t)
 	runner := procFixture(t, "100", "worker ) with * $HOME ; echo bad")
 	output, err := runner.RunCommand(context.Background(), processIdentityCommand, 1<<20)
 	if err != nil || string(output) != "boot "+guardBoot+"\n42 100\n" {
@@ -155,7 +171,8 @@ func TestIdentityProbeDoesNotInterpretProcessCommandAsShell(t *testing.T) {
 	}
 }
 
-func TestGuardedShellRefusesExitedProcessAndHonorsCancellation(t *testing.T) {
+func TestGuardedShellRefusesExitedProcess(t *testing.T) {
+	requireProcShell(t)
 	runner := procFixture(t, "100", "worker")
 	if err := os.Remove(filepath.Join(runner.root, "42/stat")); err != nil {
 		t.Fatal(err)
@@ -164,6 +181,10 @@ func TestGuardedShellRefusesExitedProcessAndHonorsCancellation(t *testing.T) {
 	if err := SendSignalToProcess(context.Background(), runner, process, Kill); !errors.Is(err, ErrProcessUnverifiable) {
 		t.Fatalf("exited process err=%v", err)
 	}
+}
+
+func TestGuardedShellHonorsCancellation(t *testing.T) {
+	process := Process{PID: 42, StartIdentity: "linux:" + guardBoot + ":100"}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	untouched := &fixedRunner{}
@@ -173,6 +194,7 @@ func TestGuardedShellRefusesExitedProcessAndHonorsCancellation(t *testing.T) {
 }
 
 func TestMalformedStatPrefixCannotMutate(t *testing.T) {
+	requireProcShell(t)
 	runner := procFixture(t, "100", "worker")
 	malformed := "42 (worker) not-a-state" + strings.Repeat(" not-a-number", 18) + " 100\n"
 	if err := os.WriteFile(filepath.Join(runner.root, "42/stat"), []byte(malformed), 0600); err != nil {
@@ -187,6 +209,7 @@ func TestMalformedStatPrefixCannotMutate(t *testing.T) {
 }
 
 func TestGuardedStatPrefixValidatesStateAndNumericFieldTypes(t *testing.T) {
+	requireProcShell(t)
 	for _, test := range []struct {
 		name  string
 		field int

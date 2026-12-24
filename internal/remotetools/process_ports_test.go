@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package remotetools
 
 import (
@@ -23,12 +25,35 @@ func (localPortRunner) RunCommand(ctx context.Context, command string, _ int) ([
 	return exec.CommandContext(ctx, "/bin/sh", "-c", command).Output()
 }
 
+// Check access independently of the collector: a broken collector must fail.
+func requireWindowsCIM(t *testing.T, namespace, class string) {
+	t.Helper()
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		return // Always run the integration test on hosted Windows.
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	probe := "try { Get-CimClass -Namespace " + namespace + " -ClassName " + class + ` -OperationTimeoutSec 3 -ErrorAction Stop | Out-Null }
+catch [Microsoft.Management.Infrastructure.CimException] {
+  if ($_.Exception.NativeErrorCode -eq 'AccessDenied') { exit 77 }
+  throw
+}`
+	out, err := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", probe).CombinedOutput()
+	if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 77 {
+		t.Skipf("access denied querying CIM %s/%s", namespace, class)
+	}
+	if err != nil {
+		t.Fatalf("CIM probe for %s/%s: %v %s", namespace, class, err, out)
+	}
+}
+
 func TestProcessPortsOnLocalHost(t *testing.T) {
 	switch runtime.GOOS {
 	case "windows":
 		if testing.Short() {
 			t.Skip("real Windows network provider query")
 		}
+		requireWindowsCIM(t, "root/StandardCimv2", "MSFT_NetTCPConnection")
 	case "linux":
 		_, ssErr := exec.LookPath("ss")
 		_, netstatErr := exec.LookPath("netstat")

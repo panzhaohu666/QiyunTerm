@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package repofile
 
 import (
@@ -129,14 +131,17 @@ func TestCNBUnrelatedCommitIsNotAConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	work := t.TempDir()
-	runGit(t, work, "clone", f.bare, "w")
-	w := filepath.Join(work, "w")
-	if err := os.WriteFile(filepath.Join(w, "README"), []byte("hi"), 0o644); err != nil {
+	// Keep the backup from HEAD while adding README directly to the fixture.
+	run := func(args ...string) {
+		t.Helper()
+		runGit(t, work, append([]string{"--git-dir", f.bare, "--work-tree", work}, args...)...)
+	}
+	run("read-tree", "HEAD")
+	if err := os.WriteFile(filepath.Join(work, "README"), []byte("hi"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	runGit(t, w, "add", "README")
-	runGit(t, w, "commit", "-m", "readme")
-	runGit(t, w, "push", "origin", "HEAD:main")
+	run("add", "README")
+	run("commit", "-m", "readme")
 	if _, err := client.Put(ctx, []byte("two"), tag); err != nil {
 		t.Fatalf("Put after an unrelated commit: %v", err)
 	}

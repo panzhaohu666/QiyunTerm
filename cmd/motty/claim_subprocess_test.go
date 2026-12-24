@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"motty/internal/buildinfo"
+	"motty/internal/testutil"
 )
 
 const claimHelperEnv = "MOTTY_CLAIM_HELPER"
@@ -55,6 +56,7 @@ func TestClaimSubprocessHelper(t *testing.T) {
 }
 
 func TestSecondLaunchHandsOffWithoutOpeningStorage(t *testing.T) {
+	testutil.RequireNamedPipe(t)
 	dir := t.TempDir()
 	runtimeDir := filepath.Join(dir, "runtime")
 	if err := os.Mkdir(runtimeDir, 0o700); err != nil {

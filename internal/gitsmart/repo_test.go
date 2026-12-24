@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package gitsmart
 
 import (
@@ -80,7 +82,12 @@ func newFixture(t *testing.T) *fixture {
 func (f *fixture) seed(files map[string]string, executable ...string) {
 	f.t.Helper()
 	work := f.t.TempDir()
-	git(f.t, work, nil, "init", "--initial-branch=main")
+	// Seed the bare repository directly, without a separate shell-based
+	// local transport. Only stage named files so successive seeds accumulate.
+	run := func(args ...string) {
+		f.t.Helper()
+		git(f.t, work, nil, append([]string{"--git-dir", f.dir, "--work-tree", work}, args...)...)
+	}
 	for name, content := range files {
 		path := filepath.Join(work, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -89,13 +96,12 @@ func (f *fixture) seed(files map[string]string, executable ...string) {
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			f.t.Fatal(err)
 		}
+		run("add", "--", name)
 	}
-	git(f.t, work, nil, "add", "-A")
 	for _, name := range executable {
-		git(f.t, work, nil, "update-index", "--chmod=+x", name)
+		run("update-index", "--chmod=+x", name)
 	}
-	git(f.t, work, nil, "commit", "-m", "seed")
-	git(f.t, work, nil, "push", f.dir, "main")
+	run("commit", "-m", "seed")
 }
 
 // put reads the branch and adds a commit that puts data at path, the way a
@@ -233,15 +239,7 @@ func TestPushRefusedWhenTheBranchMoved(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Someone else commits after this computer read the branch.
-	other := t.TempDir()
-	git(t, other, nil, "clone", f.dir, "work")
-	work := filepath.Join(other, "work")
-	if err := os.WriteFile(filepath.Join(work, "c"), []byte("3"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	git(t, work, nil, "add", "c")
-	git(t, work, nil, "commit", "-m", "elsewhere")
-	git(t, work, nil, "push", "origin", "HEAD:main")
+	f.seed(map[string]string{"c": "3"})
 
 	replacement, err := objects.Replace(head, "motty/backup.mottybak", []byte("late"))
 	if err != nil {

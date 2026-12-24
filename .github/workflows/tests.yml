@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full_windows:
+        description: Run all Windows packages, including platform-sensitive tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,7 +21,7 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,13 +40,22 @@ jobs:
           cache-dependency-path: |
             QiyunTerm/go.sum
             viva/go.sum
-      - name: QiyunTerm regression tests
+      - name: All Go packages on Linux
+        if: runner.os == 'Linux'
         working-directory: QiyunTerm
-        run: go test -count=1 -run '^TestQiyun' ./cmd/motty ./internal/workbench
-      - name: Windows instance handoff and FIDO prompt
-        if: runner.os == 'Windows'
+        run: go test -count=1 -timeout=15m ./...
+      - name: Windows workbench regressions
+        if: runner.os == 'Windows' && !inputs.full_windows
         working-directory: QiyunTerm
-        run: go test -v -count=1 -timeout=90s -run '^Test(SecondLaunchHandsOffWithoutOpeningStorage|ElevatedCopyKeepsItsOwnClaimApartFromTheUsersCopy|FidoAskpassCarriesThePromptAndAnswer)$' ./cmd/motty
+        run: go test -count=1 -timeout=5m -run '^Test(Qiyun|SFTP|DownloadBatchRetention$|MonitorAutoOpen|DuplicateTerminalReconnectAndSplit|OpeningFilesPanel|PerSessionDetachedMonitor|PasteWaitsForAnEmptyPrompt|PasteRechecksThePrompt)' ./internal/workbench
+      - name: Windows application, transfers and monitoring
+        if: runner.os == 'Windows' && !inputs.full_windows
+        working-directory: QiyunTerm
+        run: go test -count=1 -timeout=5m ./cmd/motty ./internal/sftpclient ./internal/sessionimport ./internal/monitoring ./internal/remotestats ./internal/i18n ./internal/buildinfo ./internal/rdpcore ./internal/rdpcore/protocol/rdpdr
+      - name: All Go packages on Windows
+        if: runner.os == 'Windows' && inputs.full_windows
+        working-directory: QiyunTerm
+        run: go test -count=1 -p=4 -timeout=30m ./...
       - name: Check unsigned Windows x64 package
         if: "!cancelled() && runner.os == 'Windows' && steps.setup.outcome == 'success'"
         working-directory: viva

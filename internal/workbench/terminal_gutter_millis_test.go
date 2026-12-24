@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -69,6 +71,7 @@ func TestTerminalGutterMillisecondsFollowTimestampParts(t *testing.T) {
 }
 
 func TestSaveTerminalOutputUsesGutterMilliseconds(t *testing.T) {
+	requirePrivateFileExport(t)
 	state, session, _ := selectionState()
 	state.viewport.Width = 600
 	state.outputSaveTime = true

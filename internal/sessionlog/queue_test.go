@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package sessionlog
 
 import (
@@ -331,36 +333,52 @@ func TestQueueWaitOrdersWritesAfterAnotherWindow(t *testing.T) {
 
 func TestQueueFenceStillTracksAcceptedWritesWhenTheQueueIsFull(t *testing.T) {
 	store, _ := openTestStore(t)
-	store.mu.Lock()
 	queue := NewQueue(store)
-	queue.Submit(Operation{Kind: OpStart, Record: sampleRecord("first", testBase())})
+	defer queue.Close()
+	start, finish := make(chan struct{}), make(chan struct{})
+	releaseFirst := sync.OnceFunc(func() { close(start) })
+	releaseLast := sync.OnceFunc(func() { close(finish) })
+	defer releaseFirst()
+	defer releaseLast()
+	first := queue.Submit(Operation{Kind: OpStart, Wait: start, Record: sampleRecord("first", testBase())})
 	deadline := time.Now().Add(time.Second)
 	for len(queue.ops) != 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
 	if len(queue.ops) != 0 {
-		store.mu.Unlock()
 		t.Fatal("writer did not start")
 	}
-	for i := 0; i < queueBuffer; i++ {
-		queue.Submit(Operation{Kind: OpStart, Record: sampleRecord(fmt.Sprintf("item-%d", i), testBase())})
+	// Fill the queue without timing dozens of SQLite commits. The final
+	// accepted write must still hold the fence after the first one lands.
+	for i := 0; i < queueBuffer-1; i++ {
+		queue.Submit(Operation{Kind: OpWait})
 	}
+	last := queue.Submit(Operation{Kind: OpStart, Wait: finish, Record: sampleRecord("last", testBase())})
 	fence := queue.Fence()
-	select {
-	case <-fence:
-		store.mu.Unlock()
-		t.Fatal("fence closed before prior writes completed")
-	default:
-	}
 	if err := awaitAck(t, queue.Submit(Operation{Kind: OpStart})); !errors.Is(err, ErrQueueFull) {
-		store.mu.Unlock()
 		t.Fatalf("full queue = %v", err)
 	}
-	store.mu.Unlock()
+	releaseFirst()
+	if err := awaitAck(t, first); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-fence:
+		t.Fatal("fence closed before the last accepted write")
+	default:
+	}
+	releaseLast()
 	select {
 	case <-fence:
 	case <-time.After(5 * time.Second):
 		t.Fatal("fence never completed after accepted writes")
 	}
-	queue.Close()
+	select {
+	case err := <-last:
+		if err != nil {
+			t.Fatal(err)
+		}
+	default:
+		t.Fatal("fence completed before the final acknowledgment")
+	}
 }

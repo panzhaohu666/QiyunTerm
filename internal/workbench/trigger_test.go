@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -268,6 +270,7 @@ func TestTriggerDialogUsesRealMultilineFieldAndReturnsToManager(t *testing.T) {
 }
 
 func TestTriggerImportExportSelectedRulesAndText(t *testing.T) {
+	requirePrivateFileExport(t)
 	state, _, _, _ := triggerTestSession(t, `host=(\w+)`, "cd /tmp\nssh \\1", true)
 	rule := *state.triggers.rules[0]
 	rule.ID, rule.Name, rule.Pattern = "other", "Other", "other"

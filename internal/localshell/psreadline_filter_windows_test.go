@@ -1,5 +1,7 @@
 //go:build windows
 
+// Modified by QiyunTerm contributors, 2026.
+
 package localshell
 
 import (
@@ -11,6 +13,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/sys/windows"
 	"motty/internal/term"
@@ -310,8 +313,12 @@ func TestBundledConPTYLegacyPSReadLineFilterPath(t *testing.T) {
 		for y := 0; y < rows; y++ {
 			row := screen.Row(y)
 			text := rowText(row)
-			if col := strings.Index(text, marker); col >= 0 && col+len(marker)+3 <= len(row.Cells) {
-				return row.Cells[col+len(marker) : col+len(marker)+3], true
+			if i := strings.Index(text, marker); i >= 0 {
+				// rowText emits one rune per cell, but Index returns a byte offset.
+				col := utf8.RuneCountInString(text[:i+len(marker)])
+				if col+3 <= len(row.Cells) && row.Cells[col+2].R == ' ' {
+					return row.Cells[col : col+3], true
+				}
 			}
 		}
 		return nil, false

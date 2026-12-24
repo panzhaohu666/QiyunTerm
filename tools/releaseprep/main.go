@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 // Command releaseprep prepares a Motty release without changing history: it
 // checks the checkout, the last release, the tag and the exact-head tests, then
 // bumps the two version files. It never commits, tags, pushes, or edits a
@@ -12,6 +14,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -118,10 +121,11 @@ func prepare(d deps, o options, out io.Writer) error {
 	tag := "v" + o.version
 	fmt.Fprintf(out, "== preflight for %s\n", tag)
 
-	notes := filepath.Join(notesDir, o.version+".md")
+	// Git porcelain reports repository-relative names with forward slashes on every OS.
+	notes := path.Join(notesDir, o.version+".md")
 	// The optional English notes are written in the same commit as the Chinese
 	// ones, so both may be untracked when the preflight runs.
-	prepared := []string{notes, filepath.Join(notesDir, o.version+".en.md")}
+	prepared := []string{notes, path.Join(notesDir, o.version+".en.md")}
 	if status, err := d.git("status", "--porcelain"); err != nil {
 		return err
 	} else if dirty := dirtyExcept(status, prepared); dirty != "" {

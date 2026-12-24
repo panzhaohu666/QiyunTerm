@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -378,8 +380,9 @@ func TestAgentSFTPBusinessErrorPreservesSharedChannel(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	existing := filepath.Join(w.server.root, "hello.txt")
-	if err := os.WriteFile(existing, []byte("hello world"), 0o600); err != nil {
+	// Only local file operations need the server's native directory path.
+	const existing = "hello.txt"
+	if err := os.WriteFile(filepath.Join(w.server.root, existing), []byte("hello world"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -403,7 +406,7 @@ func TestAgentSFTPBusinessErrorPreservesSharedChannel(t *testing.T) {
 	}
 
 	// Ordinary SFTP errors (missing file/dir) must NOT drop or close entry.remote.
-	missing := filepath.Join(w.server.root, "does-not-exist.txt")
+	const missing = "does-not-exist.txt"
 	if _, _, err := b.ReadFile(ctx, tools.SFTPReadArgs{Session: "host_web", Path: missing, MaxBytes: 1024}); err == nil {
 		t.Fatal("expected error reading missing file")
 	}

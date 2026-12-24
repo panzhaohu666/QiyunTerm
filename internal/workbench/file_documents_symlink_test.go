@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -34,6 +36,15 @@ func TestLocalSymlinkXMLDocumentReadsAndSavesTheTarget(t *testing.T) {
 	if err := os.WriteFile(target, []byte("<old/>\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	before, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Windows reports writable files as 0666 regardless of the creation mode.
+	wantMode := before.Mode().Perm()
+	if runtime.GOOS != "windows" && wantMode != 0o600 {
+		t.Fatalf("initial target mode = %04o, want 0600", wantMode)
+	}
 	requireWorkbenchSymlink(t, "config.xml", link)
 
 	data, err := readLocalDocument(link, 20<<20)
@@ -50,8 +61,12 @@ func TestLocalSymlinkXMLDocumentReadsAndSavesTheTarget(t *testing.T) {
 	if current, err := os.Readlink(link); err != nil || current != "config.xml" {
 		t.Fatalf("link = %q, %v; want config.xml", current, err)
 	}
-	if info, err := os.Stat(target); err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("target mode = %v, %v; want 0600", info, err)
+	after, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := after.Mode().Perm(); got != wantMode {
+		t.Fatalf("target mode after save = %04o, want %04o", got, wantMode)
 	}
 }
 
