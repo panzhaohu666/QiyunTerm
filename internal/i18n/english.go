@@ -3004,6 +3004,8 @@ var englishTools = ToolsMessages{
 	ImportWarningLoopback:        "A session points at this computer (127.0.0.1 / localhost). That is usually a one-shot tunnel from another client; it stops working when the tunnel closes. Prefer opening the .xsh file directly, or type the current port by hand.",
 	ImportPasswordPreviewTitle:   "Import saved passwords?",
 	ImportConnectionsBodyFmt:     "Import %d new hosts. Hosts already saved are skipped.",
+	FinalShellPreviewTitle:       "Preview FinalShell connections",
+	FinalShellPreviewFmt:         "Add %d new hosts. Skip %d duplicate and %d unsupported connections.\nPasswords and private keys won’t be imported.",
 	ImportPasswordPreviewBodyFmt: "Import %d new hosts; %d readable login passwords found, %d can be saved. Existing passwords will not be replaced.",
 	ImportConnectionsOnly:        "Connections only",
 	ImportSavePasswords:          "Save passwords",

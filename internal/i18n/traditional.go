@@ -3004,6 +3004,8 @@ var traditionalTools = ToolsMessages{
 	ImportWarningLoopback:        "有工作階段指向本機（127.0.0.1 / localhost）。這通常是其他用戶端開啟的一次性通道，通道關閉後就無法再連。建議直接開啟 .xsh 檔案，或手動填寫目前連接埠。",
 	ImportPasswordPreviewTitle:   "匯入已儲存的密碼？",
 	ImportConnectionsBodyFmt:     "將匯入 %d 台新主機，已儲存的主機會被跳過。",
+	FinalShellPreviewTitle:       "預覽 FinalShell 連線",
+	FinalShellPreviewFmt:         "將新增 %d 台主機，跳過 %d 條重複連線和 %d 條不支援的連線。\n密碼和私密金鑰不會匯入。",
 	ImportPasswordPreviewBodyFmt: "將匯入 %d 台新主機；找到 %d 個可讀取的登入密碼，可儲存 %d 個。不會覆蓋已有密碼。",
 	ImportConnectionsOnly:        "僅匯入連線",
 	ImportSavePasswords:          "儲存密碼",

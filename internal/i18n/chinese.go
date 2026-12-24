@@ -3004,6 +3004,8 @@ var chineseTools = ToolsMessages{
 	ImportWarningLoopback:        "有会话指向本机（127.0.0.1 / localhost）。这通常是其他客户端打开的一次性隧道，隧道关闭后就无法再连。建议直接打开 .xsh 文件，或手动填写当前端口。",
 	ImportPasswordPreviewTitle:   "导入已保存的密码？",
 	ImportConnectionsBodyFmt:     "将导入 %d 台新主机，已保存的主机会被跳过。",
+	FinalShellPreviewTitle:       "预览 FinalShell 连接",
+	FinalShellPreviewFmt:         "将新增 %d 台主机，跳过 %d 条重复连接和 %d 条不支持的连接。\n密码和私钥不会导入。",
 	ImportPasswordPreviewBodyFmt: "将导入 %d 台新主机；找到 %d 个可读取的登录密码，可保存 %d 个。不会覆盖已有密码。",
 	ImportConnectionsOnly:        "仅导入连接",
 	ImportSavePasswords:          "保存密码",

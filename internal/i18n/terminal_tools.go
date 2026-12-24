@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package i18n
 
 // ToolsMessages are the texts of the terminal's own tools: color schemes,
@@ -530,6 +532,8 @@ type ToolsMessages struct {
 	// ImportConnectionsBodyFmt is the preview text for a source that carries no
 	// passwords: the host count and what stays out.
 	ImportConnectionsBodyFmt     string
+	FinalShellPreviewTitle       string
+	FinalShellPreviewFmt         string
 	ImportConnectionsOnly        string
 	ImportSavePasswords          string
 	ImportPasswordsSavedFmt      string

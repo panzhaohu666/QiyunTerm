@@ -1,5 +1,7 @@
 //go:build !js
 
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -78,6 +80,12 @@ type sessionImportPreview struct {
 	tabby           []sessionimport.Entry
 	tabbyVault      bool
 	connectionsOnly bool
+	finalShell      *finalShellPreview
+}
+
+type finalShellPreview struct {
+	unsupported int
+	list        ui.ListState
 }
 
 type mobaEncodingPrompt struct {
@@ -285,7 +293,7 @@ func (state *State) prepareSessionImport(client sessionimport.Client, result ses
 		plan.warnings = append(plan.warnings, fmt.Sprintf(m.ImportPasswordConflictFmt, conflicts))
 	}
 	summary := fmt.Sprintf(m.ImportSummaryFmt, len(plan.hosts), importClientName(client), plan.duplicateHosts)
-	connectionsOnly := client == sessionimport.WinSCP
+	connectionsOnly := client == sessionimport.WinSCP || client == sessionimport.FinalShell
 	if connectionsOnly || tabbyVault || len(passwords) > 0 || client == sessionimport.Tabby && tabbyImportHasKeys(result.Entries) {
 		state.sessionImport = sessionImportPreview{
 			base: state.configBase, plan: plan, summary: summary, passwords: passwords, conflicts: conflicts,
@@ -296,7 +304,9 @@ func (state *State) prepareSessionImport(client sessionimport.Client, result ses
 			state.sessionImport.tabbyVault = tabbyVault
 		}
 		state.dialogError = ""
-		if changes, err := state.sessionImportPasswordChanges(); err != nil {
+		if client == sessionimport.FinalShell {
+			state.sessionImport.finalShell = &finalShellPreview{unsupported: result.Skipped}
+		} else if changes, err := state.sessionImportPasswordChanges(); err != nil {
 			state.dialogError = state.hostPasswordSaveError(err)
 		} else {
 			state.sessionImport.eligible = len(changes)
@@ -499,8 +509,7 @@ func (state *State) declareMobaEncoding() {
 	}
 }
 
-// declareSessionImportPreview declares the password preview in the window
-// page: its error line and the three ways out.
+// declareSessionImportPreview keeps the catalog unchanged until confirmation.
 func (state *State) declareSessionImportPreview() {
 	if state.modal != modalSessionImportPreview {
 		return
@@ -510,8 +519,10 @@ func (state *State) declareSessionImportPreview() {
 	if state.dialogError != "" {
 		bodyHeight = 24
 	}
-	const width float32 = 550
-	description := fmt.Sprintf(m.ImportPasswordPreviewBodyFmt, len(state.sessionImport.plan.hosts), len(state.sessionImport.passwords), state.sessionImport.eligible)
+	const width, rowHeight = 550, 44
+	preview := &state.sessionImport
+	hosts := preview.plan.hosts
+	description := fmt.Sprintf(m.ImportPasswordPreviewBodyFmt, len(hosts), len(preview.passwords), preview.eligible)
 	title, saveLabel := m.ImportPasswordPreviewTitle, m.ImportSavePasswords
 	if state.sessionImport.connectionsOnly {
 		title = m.ImportChooserTitle
@@ -525,12 +536,34 @@ func (state *State) declareSessionImportPreview() {
 		saveLabel = m.TabbyVaultSave
 		description = fmt.Sprintf(m.TabbyVaultPreviewFmt, len(state.sessionImport.plan.hosts), state.sessionImport.eligible)
 	}
+	var height float32
+	if fs := preview.finalShell; fs != nil {
+		title = m.FinalShellPreviewTitle
+		description = fmt.Sprintf(m.FinalShellPreviewFmt, len(hosts), preview.plan.duplicateHosts, fs.unsupported)
+		height = dialogContentHeight(ui.Canvas(), *ui.PageTheme(), dialogViewport(), width, description,
+			bodyHeight+float32(min(len(hosts), 7))*rowHeight)
+	}
 	dialog := ui.Dialog(ui.DialogSpec{
 		Title: title, Description: description,
-		Width: width, Layer: dialogLayer,
+		Width: width, Height: height, Layer: dialogLayer,
 		Scope: dialogScope, DismissID: hitImportPreviewCancel, CloseID: hitImportPreviewClose,
 	})
 	dialog.Body(func() {
+		if fs := preview.finalShell; fs != nil && len(hosts) > 0 {
+			ui.List(&fs.list, len(hosts), func(row ui.ListRow) {
+				host := hosts[row.Index]
+				label := state.hostPrivacySemanticLabel(host)
+				if !state.hostPrivacy.nameHidden() && host.Group != "" {
+					label = host.Group + " / " + label
+				}
+				row.Element.Height(rowHeight).PadX(8).Items(ui.Center).Children(func() {
+					ui.Column().FillWidth().Children(func() {
+						ui.Text(label).FontSize(13).Weight(gfx.WeightMedium).Color(state.pal.text).LineHeight(20).Ellipsis().EllipsisTooltip(true)
+						ui.Text(state.hostsPanelPrivacyAddress(host)).FontSize(12).Color(state.pal.muted).LineHeight(18).Ellipsis().EllipsisTooltip(true)
+					})
+				})
+			}).Grow(1).Basis(0).MinHeight(0).Scrollbars().Label(title)
+		}
 		ui.Column().Height(bodyHeight).Children(func() {
 			if state.dialogError != "" {
 				ui.TextSelectionArea(&state.dialogErrorSelection).Children(func() {
@@ -540,10 +573,22 @@ func (state *State) declareSessionImportPreview() {
 		})
 	})
 	dialog.Footer(func() {
+		if preview.finalShell != nil && len(hosts) == 0 {
+			if ui.Button(state.messages.SSHConfigDone).Primary().AutoFocus().Clicked() {
+				ui.After(func() { state.clickSessionImportPreview(hitImportPreviewClose) })
+			}
+			return
+		}
 		if ui.Button(state.messages.Cancel).Secondary().Shrink(0).Clicked() {
 			ui.After(func() { state.clickSessionImportPreview(hitImportPreviewCancel) })
 		}
-		if ui.Button(m.ImportConnectionsOnly).Secondary().Shrink(0).AutoFocus().Clicked() {
+		action := ui.Button(m.ImportConnectionsOnly).Shrink(0).AutoFocus()
+		if preview.finalShell != nil {
+			action.Primary()
+		} else {
+			action.Secondary()
+		}
+		if action.Clicked() {
 			ui.After(func() { state.clickSessionImportPreview(hitImportConnectionsOnly) })
 		}
 		if !state.sessionImport.connectionsOnly && ui.Button(saveLabel).Primary().Shrink(0).Clicked() {
@@ -676,6 +721,9 @@ func (state *State) clickSessionImportPreview(id gfx.ID) {
 		state.modal = modalNone
 		state.status = state.messages.Tools.ImportCanceled
 	case hitImportConnectionsOnly, hitImportSavePasswords:
+		if state.sessionImport.finalShell != nil && (id == hitImportSavePasswords || len(state.sessionImport.plan.hosts) == 0) {
+			return
+		}
 		if state.saveBlocked || state.config == nil || state.pauseSave > 0 {
 			state.dialogError = state.messages.Tools.ImportHostSaveUnavailable
 			return

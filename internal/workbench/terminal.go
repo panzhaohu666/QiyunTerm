@@ -1,3 +1,5 @@
+// Modified by QiyunTerm contributors, 2026.
+
 package workbench
 
 import (
@@ -3717,9 +3719,8 @@ func (state *State) Scroll(event gfx.ScrollEvent) gfx.EventResult {
 		result.Handled = true
 		return result
 	}
-	if state.modal == modalHostKeyDeploy {
-		// The deployment dialog's host tree is a page scroll area: the page scrolls
-		// it, and the dialog keeps the wheel from the window behind it.
+	if state.modal == modalHostKeyDeploy || state.modal == modalSessionImportPreview {
+		// Scroll the host tree or import list without moving the window behind it.
 		result := state.windowPage().RouteWheel(event)
 		result.Handled = true
 		return result
