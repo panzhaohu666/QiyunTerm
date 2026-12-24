@@ -8,6 +8,7 @@ import (
 	"os"
 	osexec "os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -343,9 +344,52 @@ func runSameServerCopyScript(t *testing.T, targetDir string, sources []string) (
 	return string(out), err
 }
 
+func TestSameServerCopyScriptPublishesQuotedFileWithoutOverwriting(t *testing.T) {
+	if _, err := osexec.LookPath("sh"); err != nil {
+		t.Skip("POSIX sh is not available on this platform")
+	}
+	root := t.TempDir()
+	src := filepath.Join(root, "源 file's.txt")
+	dst := filepath.Join(root, "dst 'dir'")
+	if err := os.Mkdir(dst, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(src, []byte("first"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runSameServerCopyScript(t, dst, []string{src}); err != nil {
+		t.Fatalf("copy file: %v\n%s", err, out)
+	}
+	if err := os.WriteFile(src, []byte("replacement"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runSameServerCopyScript(t, dst, []string{src}); err == nil || !strings.Contains(out, "motty-direct-exists") {
+		t.Fatalf("expected a conflict: %v\n%s", err, out)
+	}
+	if got, err := os.ReadFile(filepath.Join(dst, filepath.Base(src))); err != nil || string(got) != "first" {
+		t.Fatalf("copied file = %q, %v", got, err)
+	}
+	if entries, err := os.ReadDir(dst); err != nil || len(entries) != 1 {
+		t.Fatalf("unexpected destination entries: %v, %v", entries, err)
+	}
+}
+
 func TestSameServerCopyScriptPublishesQuotedNamesAndRefusesConflicts(t *testing.T) {
 	if _, err := osexec.LookPath("sh"); err != nil {
 		t.Skip("POSIX sh is not available on this platform")
+	}
+	if runtime.GOOS == "windows" {
+		// Git for Windows can create a directory but reject the requested
+		// POSIX mode. Check that capability separately from the copy script.
+		probe := osexec.Command("sh", "-c", "export LC_ALL=C; mkdir -m 700 probe")
+		probe.Dir = t.TempDir()
+		if out, err := probe.CombinedOutput(); err != nil {
+			if info, statErr := os.Stat(filepath.Join(probe.Dir, "probe")); statErr == nil && info.IsDir() &&
+				strings.Contains(string(out), "cannot change permissions") && strings.Contains(string(out), "Permission denied") {
+				t.Skip("Windows shell cannot create a directory with POSIX mode 0700")
+			}
+			t.Fatalf("check mkdir -m 700: %v\n%s", err, out)
+		}
 	}
 	root := t.TempDir()
 	src := filepath.Join(root, "源 目录's")
