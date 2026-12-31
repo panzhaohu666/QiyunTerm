@@ -6,23 +6,44 @@
 </p>
 
 <h1 align="center">栖云终端</h1>
-<p align="center">一个窗口里看服务器负载、执行命令、传文件。</p>
+<p align="center">栖云终端是基于 Motty 的中文 SSH 桌面客户端，集成分屏终端、服务器监控和底部 SFTP 文件面板。</p>
+
 <p align="center">
-  <a href="https://github.com/panzhaohu666/QiyunTerm/releases/latest">Windows x64 正式版</a> ·
+  <a href="https://github.com/panzhaohu666/QiyunTerm/actions/workflows/tests.yml"><img src="https://github.com/panzhaohu666/QiyunTerm/actions/workflows/tests.yml/badge.svg?branch=main" alt="Go tests"></a>
+  <a href="https://github.com/panzhaohu666/QiyunTerm/releases/latest"><img src="https://img.shields.io/github/v/release/panzhaohu666/QiyunTerm?sort=date&amp;label=Release&amp;color=2563eb" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0d9488" alt="Apache-2.0"></a>
+  <a href="#第一次连接"><img src="https://img.shields.io/badge/Windows-x64-0078d4" alt="Windows x64"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/panzhaohu666/QiyunTerm/releases/latest"><strong>下载 Windows x64 正式版</strong></a> ·
+  <a href="CHANGELOG.md">更新日志</a> ·
   <a href="https://github.com/panzhaohu666/QiyunTerm/issues">问题反馈</a> ·
-  <a href="LICENSE">Apache-2.0</a>
+  <a href="README.ja.md" lang="ja">日本語</a>
 </p>
 
 ![左侧资源监控，右上 SSH 终端，下方 SFTP 文件列表](assets/qiyun-workspace.png)
 
 *栖云终端在测试环境中的实际界面。主机、文件、命令输出与资源曲线均为模拟数据。*
 
+**目录**　[功能](#功能) · [第一次连接](#第一次连接) · [FinalShell 迁移](#从-finalshell-迁移) · [截图](#截图) · [项目来源与升级](#栖云做了哪些调整) · [源码构建](#从源码构建) · [验证状态](#验证状态) · [许可和致谢](#许可和致谢)
+
+## 功能
+
+- **SSH 终端与分屏**　并排打开多个终端，一边执行命令，一边查看日志。
+- **底部 SFTP**　在终端下方浏览远端目录、上传和下载文件。
+- **服务器监控**　在左侧查看 CPU、内存、磁盘和网络使用情况。
+- **FinalShell 连接导入**　先预览 SSH 主机，核对分组和重复项后再导入。
+- **中文界面与主题**　默认显示简体中文，可切换深浅色外观或[自定义终端配色](docs/custom-themes.md)。
+
 ## 第一次连接
 
-1. 从 [最新正式版](https://github.com/panzhaohu666/QiyunTerm/releases/latest) 下载 Windows x64 压缩包，核对 SHA-256 后完整解压。当前版本没有代码签名。
+1. 从 [最新正式版](https://github.com/panzhaohu666/QiyunTerm/releases/latest) 下载 Windows x64 压缩包，对照同页的 `SHA256SUMS.txt` 核对 SHA-256 后完整解压。当前版本没有代码签名。
 2. 打开 `QiyunTerm.exe`。同目录的 `conpty` 用于 Windows 本地终端，请保留整个文件夹。
 3. 选择「新建主机」，填写主机、端口和用户名。首次连接时，请通过可信渠道核对主机指纹。
-4. 服务器支持相应通道时，左侧显示 CPU、内存、磁盘和网络，底部打开 SFTP。可以直接拖动分隔线，或在设置中搜索「默认显示」分别关闭面板。资源监控会通过 SSH 在远端运行统计命令。对仅允许单一通道的跳板机，建议先关闭两项自动显示。
+4. 服务器支持相应通道时，左侧会显示资源监控，底部会打开 SFTP。拖动分隔线可调整面板大小。在设置中搜索「默认显示」，可分别关闭这两个面板。
+
+> 资源监控会通过 SSH 在远端运行统计命令。若跳板机只允许单一通道，建议在连接前关闭监控和 SFTP 的自动显示。
 
 ## 从 FinalShell 迁移
 
@@ -31,6 +52,33 @@
 3. 预览窗口会列出待新增的 SSH 主机，并显示重复和不支持的连接数量。核对分组、名称、用户名、地址和端口，再点「仅导入连接」。点「取消」或关闭窗口不会保存。
 
 密码和私钥需要重新提供。从 0.1.x 升级的用户可以继续使用已有连接，无需重复导入。
+
+## 截图
+
+以下四张截图来自上游 Motty 的英文测试环境。主机和文件使用模拟数据，监控读数来自测试机。栖云终端的中文界面和默认布局见页首主图。
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="assets/readme-sftp.png"><img src="assets/readme-sftp.png" alt="SFTP 文件列表与 SSH 终端并排显示同一目录"></a><br>
+      <strong>SFTP 文件管理</strong>
+    </td>
+    <td align="center" width="50%">
+      <a href="assets/readme-monitor.png"><img src="assets/readme-monitor.png" alt="两个终端分屏显示日志和统计结果，右侧显示资源监控"></a><br>
+      <strong>终端分屏与服务器监控</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="assets/readme-hosts.png"><img src="assets/readme-hosts.png" alt="按分组排列的主机列表和连接状态"></a><br>
+      <strong>主机分组</strong>
+    </td>
+    <td align="center">
+      <a href="assets/readme-settings-colors.png"><img src="assets/readme-settings-colors.png" alt="浅色界面下的终端配色方案"></a><br>
+      <strong>终端配色</strong>
+    </td>
+  </tr>
+</table>
 
 ## 栖云做了哪些调整
 
@@ -59,45 +107,23 @@ Copy-Item -Path .\internal\localshell\conpty\x64 -Destination .\build\dist\conpt
 .\build\dist\QiyunTerm.exe
 ```
 
-保留上游的模块名和 `cmd/motty` 入口以简化后续合并。仓库内原有的网站、发布脚本和其他平台资料来自上游，栖云首版仅提供 Windows x64 构建。贡献代码前请运行相关 Go 测试。提交问题时请附上版本、系统和复现步骤，并隐去地址、用户名及凭据。
+保留上游的模块名和 `cmd/motty` 入口以简化后续合并。仓库内原有的网站、发布脚本和其他平台资料来自上游，栖云目前仅提供 Windows x64 构建。贡献代码前请运行相关 Go 测试。提交问题时请附上版本、系统和复现步骤，并隐去地址、用户名及凭据。
 
 ## 测试与发布
 
-[Go tests](.github/workflows/tests.yml) 监听 `main` 的推送、拉取请求，也可在 Actions 中手动运行。
+推送到 `main` 或提交拉取请求时，[Go tests](.github/workflows/tests.yml) 会运行 Ubuntu 根模块全量测试、Windows 回归测试和打包检查。新建 `qiyun-X.Y.Z` 标签会触发 [Windows 发布流程](.github/workflows/release.yml)，生成未签名的 ZIP 和 `SHA256SUMS.txt`。
 
-- Ubuntu 运行 `go test -count=1 -timeout=15m ./...`，覆盖根模块中适用于 Linux 的全部包，包括 `cmd/motty` 和 `internal/workbench`。Go 的 `./...` 不跨入嵌套模块。
-- Windows 运行应用入口、SFTP、会话导入、监控、国际化、构建信息、RDP 客户端及驱动器重定向包的全部测试，另测工作台的栖云功能、文件传输、分屏、监控和粘贴，并检查 Windows x64 包。
-- 在 **Go tests → Run workflow** 勾选 `full_windows`，可运行 `go test -count=1 -p=4 -timeout=30m ./...`。限制同时运行的包数可减少磁盘争用。需要 `/bin/sh` 的进程测试由 Linux 覆盖。受限的本地 Windows 环境可能无法访问命名管道、文件权限、注册表或 CIM，相关测试会说明跳过原因。GitHub 托管 Windows 主机仍执行这些检查。
+维护者可查阅[如何确认推送触发了测试](docs/development.md#如何确认推送触发了测试)。
 
-0.2.1 的 Windows 11 全量测试曾耗时 15 分 28 秒，其中工作台 13 分 39 秒、应用入口约 20 秒。首次出现 48 项失败，复跑仍有 45 项失败。[0.2.2 修复期间的跨平台复测](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51534975055)中，这 45 项有 42 项在 Windows 通过，其余 3 项依赖 `/bin/sh`，由同次通过的 Ubuntu 全量测试覆盖。
+### 验证状态
 
-### 如何确认推送触发了测试
+[正式版 qiyun-0.2.2](https://github.com/panzhaohu666/QiyunTerm/releases/tag/qiyun-0.2.2)（`6ab03a0`）
 
-在本 fork 上，前四次 `main` 的测试均来自 `workflow_dispatch`。2026-12-24 在独立分支分别用 Git Data API（`73cbc89`）和普通 `git push`（`158277e`）快进，再取消分支过滤推送（`e6cd648`）。三次均有仓库推送记录，均未产生 `push` 运行。[同一工作流的手动调度](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51534451670)成功。仓库 Actions 已启用，工作流为 `active`，这些记录无法确定 GitHub 服务端未触发的具体原因。独立分支上仅更换 Git 推送方式或删除分支过滤未解决问题。
-
-随后用普通 Git 快进推送到 `main`，提交 `7505117` 在约 3 秒后[自动启动了测试](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51536332049)，事件为 `push`。该次 Windows 测试暴露了短路径问题，后续已修正测试中对临时目录路径的假设。建议优先使用普通 `git push origin main`，并按提交号确认运行记录。
-
-推送后按提交号核对事件。等 GitHub 登记运行后，若仍未查到对应 `push`，确认远端 `main` 仍指向待测提交，再执行下列手动补测命令。补测结果单独记为 `workflow_dispatch`。
-
-```powershell
-gh run list --workflow tests.yml --branch main --event push --limit 5 --json databaseId,event,headSha,status,conclusion
-# 仅在需要补测时执行
-gh workflow run tests.yml --ref main -f full_windows=true
-```
-
-新 fork 请先在 Actions 页[启用工作流](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories)。若由其他工作流写回分支或标签，请注意[仓库自带的 `GITHUB_TOKEN` 产生的推送不会触发下一次工作流](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow)。
-
-### Windows x64 发布
-
-在 `viva.toml` 和 `internal/buildinfo/buildinfo.go` 中保持同一版本，更新 [CHANGELOG](CHANGELOG.md)，核对对应提交的测试和[真机验收记录](docs/acceptance.md)。当远端新建指向该提交的 `qiyun-X.Y.Z` 标签时，[Windows release](.github/workflows/release.yml) 会校验版本、运行栖云回归测试、构建并检查未签名 ZIP。发布作业核对标签指向和 SHA-256 后，创建同名 Release 并附上 `QiyunTerm-X.Y.Z-windows-x64.zip` 和 `SHA256SUMS.txt`。已有同名 Release 时停止。
-
-若推送标签后未出现对应的发布运行，先确认远端标签指向已测提交，且没有同名 Release，再执行 `gh workflow run release.yml --ref qiyun-0.2.2`（将版本改为实际标签）。手动发布只接受已有的 `qiyun-X.Y.Z` 标签，使用相同的构建和校验步骤。
-
-按上文准备好 Go、Git 和 Viva 后，可在项目根目录用 Python 3.11 或更新版本试打包。下面的参数仅用于核对版本，不会创建标签或发布，结果保存在 `build\release`。
-
-```powershell
-python .\tools\package-windows.py qiyun-0.2.2
-```
+| 项目 | 结果 | 记录 |
+| --- | --- | --- |
+| Go tests | 通过 | [推送检查](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51540511507) · [Windows 和 Ubuntu 全量测试](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51540539421) |
+| Windows 发布工作流 | 通过 | [构建、校验与发布](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51547583860) |
+| 真机验收 | **32 项尚未实测** | [验收清单](docs/acceptance.md) |
 
 ## 许可和致谢
 
