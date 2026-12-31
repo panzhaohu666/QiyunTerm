@@ -123,7 +123,7 @@ Copy-Item -Path .\internal\localshell\conpty\x64 -Destination .\build\dist\conpt
 | --- | --- | --- |
 | Go tests | 通过 | [推送检查](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51540511507) · [Windows 和 Ubuntu 全量测试](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51540539421) |
 | Windows 发布工作流 | 通过 | [构建、校验与发布](https://github.com/panzhaohu666/QiyunTerm/actions/runs/51547583860) |
-| 真机验收 | **32 项尚未实测** | [验收清单](docs/acceptance.md) |
+| 真机验收 | **4 项通过，28 项待实测** | [验收清单](docs/acceptance.md) · [2026-12-31 验收记录](docs/acceptance.md#2026-12-31-验收记录) |
 
 ## 许可和致谢
 
