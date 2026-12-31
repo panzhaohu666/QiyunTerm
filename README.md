@@ -55,26 +55,26 @@
 
 ## 截图
 
-以下四张截图来自上游 Motty 的英文测试环境。主机和文件使用模拟数据，监控读数来自测试机。栖云终端的中文界面和默认布局见页首主图。
+以下截图来自栖云终端中文界面的测试环境，主机、文件和监控数据均为模拟数据，不代表真实设备。
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="assets/readme-sftp.png"><img src="assets/readme-sftp.png" alt="SFTP 文件列表与 SSH 终端并排显示同一目录"></a><br>
+      <a href="assets/qiyun-sftp.png"><img src="assets/qiyun-sftp.png" alt="SSH 终端显示订单服务状态和访问日志，底部 SFTP 面板列出同一目录的文件"></a><br>
       <strong>SFTP 文件管理</strong>
     </td>
     <td align="center" width="50%">
-      <a href="assets/readme-monitor.png"><img src="assets/readme-monitor.png" alt="两个终端分屏显示日志和统计结果，右侧显示资源监控"></a><br>
+      <a href="assets/qiyun-monitor.png"><img src="assets/qiyun-monitor.png" alt="左侧监控 CPU、内存、磁盘和网络，右侧两个终端分别显示服务检查和访问日志"></a><br>
       <strong>终端分屏与服务器监控</strong>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="assets/readme-hosts.png"><img src="assets/readme-hosts.png" alt="按分组排列的主机列表和连接状态"></a><br>
+      <a href="assets/qiyun-hosts.png"><img src="assets/qiyun-hosts.png" alt="按测试与构建、数据服务和应用服务分组的主机列表，显示协议、标签和连接状态"></a><br>
       <strong>主机分组</strong>
     </td>
     <td align="center">
-      <a href="assets/readme-settings-colors.png"><img src="assets/readme-settings-colors.png" alt="浅色界面下的终端配色方案"></a><br>
+      <a href="assets/qiyun-colors.png"><img src="assets/qiyun-colors.png" alt="深色界面的终端设置页，展示精选配色、字体和行高选项"></a><br>
       <strong>终端配色</strong>
     </td>
   </tr>
